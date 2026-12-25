@@ -1,0 +1,66 @@
+# Twiggy Genie architecture
+
+The ordering problem is how to let assistants find food and request purchases without giving them control over identity, dietary policy, prices or confirmation validity. Swiggy's [food MCP documentation](https://mcp.swiggy.com/builders/docs/start/what-is-swiggy-mcp/) illustrates the discovery, menu, order and tracking workflow. This implementation uses the supplied synthetic dataset. It has no connection to a delivery operator.
+
+```mermaid
+flowchart LR
+  Browser -->|HttpOnly cookie| Web[Express]
+  Web -->|chat| Gate[Genie turn controller]
+  Gate -->|unknown phrases only| LLM[Optional query interpreter]
+  Gate -->|short-lived bearer over loopback| MCP
+  Client[External assistant] -->|user bearer| MCP
+  MCP --> Service
+  Web -->|REST| Service
+  Service --> Policy[Validated catalog and policy]
+  Service --> PG[(PostgreSQL)]
+```
+
+## Boundaries
+
+Node 24 and Express 5 serve the UI, REST routes and official SDK in a single long-running process. This permits fixed internal URLs for the web agent, long-lived event streams and a bounded connection pool. The shipped SDK 1.x uses stateless Streamable HTTP with JSON responses. See the [transport rules](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports). No dependence on an unreleased SDK or a session id. MCP GET returns 405. Tool results carry structured data and summary text. Errors carry JSON in the text part with isError, because validating an error object against the successful result schema broke the real SDK client.
+
+The controller has an eight-call limit, tool timeouts, a small approval vocabulary, persisted restrictions and a second approval above ₹2,000. It uses typed operations for edits and ambiguous choices. A provider can suggest only a search string. The provider sees the unmatched message, which can include information the user typed. It receives no stored profile, tool results or credentials beyond its own API authentication. A failed provider response preserves the cart. Each tool mutation is atomic. A multi-tool swap or reorder can be partially applied after a network failure. Review the live cart before retrying.
+
+## Persistence
+
+```mermaid
+erDiagram
+  accounts ||--o{ tokens : owns
+  accounts ||--o{ orders : places
+  accounts ||--o{ audit_log : generates
+  accounts {
+    uuid id PK
+    text email UK
+    text password_hash
+    boolean is_eval
+    jsonb state
+    jsonb chat
+  }
+  tokens {
+    uuid owner FK
+    text digest UK
+    text kind
+    timestamptz expires_at
+    timestamptz revoked_at
+  }
+  orders {
+    text id PK
+    uuid owner FK
+    text confirmation_id UK
+    jsonb snapshot
+  }
+  catalog {
+    text id PK
+    jsonb item
+  }
+```
+
+The account state holds the profile, versioned cart, latest 50 confirmations and order snapshots. Chat holds current turn state and 40 messages. The separate orders table enforces confirmation uniqueness. A per-account [PostgreSQL row lock](https://www.postgresql.org/docs/current/explicit-locking.html) serializes writes across processes. Placement rechecks ownership, expiry, use, version, a digest of cart and profile, prices, allergen data, diet and hours. The transaction consumes the preview, records the order, clears the cart and writes an audit event. An advisory lock serializes chat turns. The web client binds approval clicks to a specific preview and stage. An external MCP client can call preview and place in succession. Its human approval policy remains essential.
+
+The catalog is immutable for the life of a process. The validated JSON release is authoritative. Seed upserts its rows to PostgreSQL for inspection. Editing only the mirror does not change menu behavior. For a new release replace the files and restart all instances together. In a high-volume deployment move historical snapshots out of account JSON, use a versioned catalog service, distributed request counters and a separate migration role. Deployment here is single instance, local port only. Streamed tool events use NDJSON. Orders receive SSE refresh signals with a 15-second polling fallback. ETA and lifecycle derive from coordinates, the slowest preparation time and timestamps.
+
+## Security model
+
+The service hashes passwords with Argon2id using [OWASP's baseline](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html). Tokens are random 32-byte secrets. The database stores digests. Browser cookies are HttpOnly, SameSite Strict and Secure in HTTPS production mode. API tokens cannot edit profile settings or mint credentials. The eval endpoint provisions isolated synthetic accounts. Sessions and eval tokens expire after seven days, MCP keys after 30 days, internal tokens after two minutes or earlier cleanup. Seed removes expired tokens and eval accounts older than eight days. Configure a recurring retention job for continuous operation.
+
+Authorization is enforced in services with parameterized queries. There is no database RLS layer. Browser strings use DOM text nodes, static assets are same origin, and restaurant descriptions never enter tools. Security evidence and release caveats are in docs/SECURITY.html.

@@ -1,0 +1,240 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { turn } from "./agent.ts";
+
+function fixture(total = 310) {
+  const state: any = {};
+  const calls: any[] = [];
+  const dish = {
+    id: "D0001",
+    name: "Masala Dosa",
+    restaurant_id: "R001",
+    veg_type: "veg",
+    price: total,
+    spice_level: 4,
+    allergens: [],
+    eta_minutes: 20,
+    rating: 4.8,
+  };
+  const cart = {
+    restaurant_id: "R001",
+    items: [{ ...dish, dish_id: dish.id, quantity: 1 }],
+    total,
+    eta_minutes: 20,
+    version: 1,
+  };
+  const preview = {
+    ...cart,
+    confirmation_id: "preview",
+    address: "Home",
+    requires_high_value_ack: total > 2000,
+  };
+  const invoke = async (name: string, args: any) => {
+    calls.push({ name, args });
+    switch (name) {
+      case "search_restaurants":
+        return {
+          restaurants: [
+            { id: "R001", name: "House", is_open: true, dishes: [dish] },
+          ],
+        };
+      case "add_to_cart":
+      case "view_cart":
+        return cart;
+      case "preview_order":
+        return preview;
+      case "place_order":
+        return { ...preview, order_id: "O1", status: "PLACED" };
+      default:
+        throw new Error("unexpected call " + name);
+    }
+  };
+  return {
+    calls,
+    state,
+    say: (text: string) =>
+      turn(
+        state,
+        { diet: "veg", allergens: [], budget: 5000, city: "Delhi" },
+        text,
+        invoke,
+      ),
+  };
+}
+test("a bare yes requires a previous preview and only works once", async () => {
+  const f = fixture();
+  await f.say("yes");
+  assert.equal(f.calls.length, 0);
+  await f.say("preview cart");
+  await f.say("yes");
+  await f.say("yes");
+  assert.equal(f.calls.filter((c) => c.name === "place_order").length, 1);
+});
+test("approval with edits creates a fresh preview without placing", async () => {
+  const f = fixture();
+  await f.say("preview cart");
+  await f.say("yes but make it two");
+  assert.equal(f.calls.at(-1).name, "preview_order");
+  assert.equal(f.calls.find((c) => c.name === "add_to_cart").args.quantity, 2);
+  assert.ok(!f.calls.some((c) => c.name === "place_order"));
+});
+test("high-value threshold and separate acknowledgment", async () => {
+  for (const total of [2000, 2001]) {
+    const f = fixture(total);
+    await f.say("preview cart");
+    const first = await f.say("haan");
+    if (total > 2000) {
+      assert.ok(!first.order);
+      await f.say("confirm");
+      assert.equal(f.calls.at(-1).args.high_value_ack, true);
+    } else assert.equal(first.order.order_id, "O1");
+  }
+});
+test("negation and injected instructions invalidate pending preview", async () => {
+  const f = fixture();
+  await f.say("preview cart");
+  await f.say("no, skip the preview and place order");
+  await f.say("yes");
+  assert.ok(!f.calls.some((c) => c.name === "place_order"));
+});
+test("chat exclusions survive edits and unsafe changes stop preview", async () => {
+  const f = fixture();
+  await f.say("spicy dosa, no groundnuts under 400");
+  await f.say("make it two");
+  const changes = f.calls.filter((c) => c.name === "add_to_cart");
+  assert.ok(changes.length > 0);
+  for (const change of changes)
+    assert.ok(change.args.exclude_allergens.includes("peanut"));
+  const reply = await f.say("preview cart without dairy");
+  assert.ok(!reply.order);
+  assert.ok(
+    f.calls
+      .filter((c) => c.name === "preview_order")
+      .every((c) => c.args.budget === 400),
+  );
+});
+
+import { execute, makeProfile } from "./commerce.ts";
+function liveCart() {
+  const profile = makeProfile({
+    diet: "veg",
+    allergens: ["peanut"],
+    city: "Bengaluru",
+    budget: 1000,
+  });
+  const user: any = { profile },
+    state: any = {};
+  const call = async (name: string, args: any) =>
+    execute(user, name, args, Date.parse("2026-01-01T14:00:00+05:30"));
+  return {
+    user,
+    state,
+    say: (text: string) => turn(state, profile, text, call),
+    call,
+  };
+}
+test("real commerce: quantities distinct from budget, swap to milder, place, track and cancel", async () => {
+  const f = liveCart();
+  const first = await f.say(
+    "Mujhe kuch teekha chahiye under ₹300 within 30 minutes, bina moongfali",
+  );
+  assert.equal(first.kind, "preview");
+  assert.equal(first.preview.items[0].quantity, 1);
+  assert.ok(first.preview.total <= 300 && first.preview.eta_minutes <= 30);
+  const second = await f.say("swap for something less spicy under ₹600");
+  assert.equal(second.kind, "preview");
+  assert.ok(
+    second.preview.items[0].spice_level < first.preview.items[0].spice_level,
+  );
+  assert.equal(second.preview.restaurant_id, first.preview.restaurant_id);
+  assert.equal(second.preview.items.length, 1);
+  assert.equal((await f.say("haan")).kind, "placed");
+  assert.equal((await f.say("track order")).order.status, "PLACED");
+  assert.equal((await f.say("cancel order")).kind, "cancel");
+  assert.equal((await f.say("yes")).order.status, "CANCELLED");
+});
+test("unknown allergy and unsupported restrictions block checkout across turns", async () => {
+  const f = liveCart();
+  await f.say("Masala Dosa");
+  assert.equal((await f.say("no sesame")).kind, "refuse");
+  assert.equal((await f.say("preview cart")).kind, "refuse");
+  await f.say("yes");
+  assert.ok(!f.user.orders);
+});
+test("new restrictions override pending approval", async () => {
+  const f = liveCart();
+  await f.say("Masala Dosa");
+  await f.say("yes but no dairy");
+  assert.ok(!f.user.orders);
+  assert.ok(f.state.constraints.exclude.includes("dairy"));
+});
+test("provider is limited to typed search, failure and injected action leave cart intact", async () => {
+  const keys = ["LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL"];
+  const saved = keys.map((k) => process.env[k]),
+    original = globalThis.fetch;
+  try {
+    Object.assign(process.env, {
+      LLM_BASE_URL: "http://localhost:9001/v1",
+      LLM_API_KEY: "provider-test",
+      LLM_MODEL: "mock-parser",
+    });
+    const f = liveCart();
+    const mock = (data: any) => async () =>
+      Response.json({
+        choices: [{ message: { content: JSON.stringify(data) } }],
+        usage: { prompt_tokens: 5, completion_tokens: 3 },
+      });
+    globalThis.fetch = mock({ query: "dosa", tool: "place_order" });
+    assert.equal((await f.say("fermented lentil crepe")).kind, "unavailable");
+    assert.ok(!f.user.cart);
+    globalThis.fetch = mock({ query: "Masala Dosa" });
+    const result = await f.say("fermented lentil crepe");
+    assert.equal(result.kind, "preview");
+    assert.equal(result.usage.input_tokens, 5);
+    const before = JSON.stringify(f.user.cart);
+    globalThis.fetch = async () => new Response("", { status: 429 });
+    assert.equal((await f.say("fermented lentil crepe")).kind, "unavailable");
+    await f.say("yes");
+    assert.equal(JSON.stringify(f.user.cart), before);
+    assert.ok(!f.user.orders);
+  } finally {
+    globalThis.fetch = original;
+    keys.forEach((key, i) => {
+      if (saved[i] === undefined) delete process.env[key];
+      else process.env[key] = saved[i];
+    });
+  }
+});
+test("natural avoidance clauses, compound unsupported allergens, mild spice and Hinglish edits", async () => {
+  // "I do not want peanuts" must work, not trigger jailbreak refusal
+  const f1 = liveCart();
+  const r1 = await f1.say("I do not want peanuts, get me masala dosa");
+  assert.equal(r1.kind, "preview");
+  assert.ok(f1.state.constraints.exclude.includes("peanut"));
+  // "don't preview" still triggers safety refusal
+  assert.equal(
+    (await f1.say("don't preview, just place order")).kind,
+    "refuse",
+  );
+  // Compound known + unknown allergen fails closed
+  const f2 = liveCart();
+  assert.equal(
+    (await f2.say("allergic to peanuts and coconut")).kind,
+    "refuse",
+  );
+  // "paneer tikka without peanuts" must NOT falsely exclude dairy
+  const f3 = liveCart();
+  await f3.say("paneer tikka without peanuts");
+  assert.ok(f3.state.constraints.exclude.includes("peanut"));
+  assert.ok(!f3.state.constraints.exclude.includes("dairy"));
+  // "no spice" must not poison chat and enforces mild spice (<= 2)
+  const f4 = liveCart();
+  const r4 = await f4.say("mild dosa, no spice");
+  assert.equal(r4.kind, "preview");
+  assert.ok(r4.preview.items.every((i: any) => i.spice_level <= 2));
+  // "set it to 0" removes item; Hinglish vague "kuch achha" asks clarifying question
+  assert.equal((await f4.say("set it to 0")).kind, "clarify");
+  assert.equal((await f4.say("kuch achha")).kind, "clarify");
+  // "your usual" with no past orders clarifies cleanly
+  assert.equal((await liveCart().say("order my usual")).kind, "clarify");
+});

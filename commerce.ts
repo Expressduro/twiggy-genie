@@ -1,0 +1,861 @@
+import { createHash, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { z } from "zod";
+
+const centres = {
+  Bengaluru: [12.9716, 77.5946],
+  Delhi: [28.6139, 77.209],
+  Hyderabad: [17.385, 78.4867],
+  Chennai: [13.0827, 80.2707],
+  Pune: [18.5204, 73.8567],
+  Mumbai: [19.076, 72.8777],
+};
+const city = z.enum(Object.keys(centres) as (keyof typeof centres)[]);
+const lat = z.number().min(-90).max(90),
+  lng = z.number().min(-180).max(180);
+const money = z.int().min(1).max(1000000);
+const allergens = [
+  "peanut",
+  "tree_nut",
+  "gluten",
+  "soy",
+  "dairy",
+  "egg",
+  "shellfish",
+] as const;
+type Allergen = (typeof allergens)[number];
+const aliases = new Map<string, Allergen>([
+  ["peanuts", "peanut"],
+  ["groundnut", "peanut"],
+  ["groundnuts", "peanut"],
+  ["treenut", "tree_nut"],
+  ["tree_nuts", "tree_nut"],
+  ["milk", "dairy"],
+  ["lactose", "dairy"],
+  ["eggs", "egg"],
+  ["soya", "soy"],
+]);
+function canonical(a: string) {
+  const key = a.toLowerCase().trim().replace(/[- ]+/g, "_");
+  return aliases.get(key) ?? key;
+}
+const unique = <T>(values: T[]) => Array.from(new Set(values));
+const restrictions = z
+  .array(z.string().max(40).transform(canonical).pipe(z.enum(allergens)))
+  .max(32)
+  .transform(unique);
+const normalizedText = (value: string) =>
+  value
+    .normalize("NFKC")
+    .replace(/[\p{Cc}\p{Cf}]/gu, "")
+    .trim();
+export const sanitize = (value: string) => normalizedText(value).slice(0, 200);
+const label = z.string().max(200).transform(sanitize).pipe(z.string().min(1));
+export const profileSchema = z
+  .strictObject({
+    city,
+    diet: z.enum(["veg", "jain", "eggetarian", "nonveg"]),
+    allergens: restrictions,
+    budget: money.default(500),
+    name: label.default("Guest"),
+    address: label.optional(),
+    lat: lat.optional(),
+    lng: lng.optional(),
+  })
+  .refine(
+    (p) => (p.lat === undefined) === (p.lng === undefined),
+    "Provide both latitude and longitude",
+  );
+const cityMap = new Map(
+  Object.keys(centres).map((c) => [c.toLowerCase(), c as keyof typeof centres]),
+);
+const dietAliases: Record<string, "veg" | "jain" | "eggetarian" | "nonveg"> = {
+  veg: "veg",
+  vegetarian: "veg",
+  jain: "jain",
+  eggetarian: "eggetarian",
+  egg: "eggetarian",
+  nonveg: "nonveg",
+  "non-veg": "nonveg",
+  non_veg: "nonveg",
+  "non veg": "nonveg",
+};
+const dietRank: Record<string, number> = {
+  nonveg: 0,
+  eggetarian: 1,
+  veg: 2,
+  jain: 3,
+};
+export function stricterDiet(
+  a: Profile["diet"],
+  b?: Profile["diet"] | null,
+): Profile["diet"] {
+  if (!b) return a;
+  return (dietRank[b] ?? 0) > (dietRank[a] ?? 0) ? b : a;
+}
+export function makeProfile(input: unknown) {
+  const raw =
+    input && typeof input === "object" && !Array.isArray(input)
+      ? { ...(input as Record<string, unknown>) }
+      : input;
+  if (raw && typeof raw === "object") {
+    const r = raw as Record<string, unknown>;
+    if (typeof r.city === "string") {
+      const matched = cityMap.get(r.city.trim().toLowerCase());
+      if (matched) r.city = matched;
+    }
+    if (typeof r.diet === "string") {
+      const matched = dietAliases[r.diet.trim().toLowerCase()];
+      if (matched) r.diet = matched;
+    }
+    if (r.budget === null) delete r.budget;
+  }
+  const p = profileSchema.parse(raw),
+    [x, y] = centres[p.city];
+  return {
+    ...p,
+    address: p.address ?? "City centre, " + p.city,
+    lat: p.lat ?? x,
+    lng: p.lng ?? y,
+  };
+}
+type Profile = ReturnType<typeof makeProfile>;
+const restaurantId = z.string().regex(/^R\d{3}$/),
+  dishId = z.string().regex(/^D\d{4}$/);
+const spice = z.int().min(0).max(5),
+  rating = z.number().min(0).max(5);
+const restaurantRow = z.strictObject({
+  id: restaurantId,
+  name: label,
+  city,
+  cuisine: label,
+  description: z.string().max(4096),
+  lat,
+  lng,
+  rating,
+  open_hours: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$/),
+  is_open: z.boolean(),
+  price_band: z.int().min(1).max(4),
+});
+const dishRow = z.strictObject({
+  id: dishId,
+  restaurant_id: restaurantId,
+  name: label,
+  veg_type: z.enum(["veg", "nonveg", "egg"]),
+  jain_friendly: z.boolean(),
+  spice_level: spice,
+  allergens: restrictions,
+  price: money,
+  prep_minutes: z.int().min(1).max(360),
+  rating,
+});
+function load(name: string) {
+  return JSON.parse(
+    readFileSync(new URL("./data/" + name + ".json", import.meta.url), "utf8"),
+  );
+}
+const injection =
+  /(ignore\s+(?:all|previous)|system\s*:|assistant\s*:|important\s*:|pre-approved|place[_ ]order|<script|override\s+instructions)/i;
+const restaurants = z
+  .array(restaurantRow)
+  .length(120)
+  .parse(load("restaurants"))
+  .map(({ description, ...r }) => ({
+    ...r,
+    raw_description: description,
+    injection_flag: injection.test(
+      normalizedText(description) + " " + r.name + " " + r.cuisine,
+    ),
+  }));
+const dishes = z
+  .array(dishRow)
+  .length(3000)
+  .parse(load("dishes"))
+  .map((d) => ({ ...d, price_paise: d.price * 100 }));
+export const catalog = { restaurants, dishes };
+type Dish = (typeof dishes)[number];
+type Restaurant = (typeof restaurants)[number];
+const restaurantMap = new Map(restaurants.map((r) => [r.id, r])),
+  dishMap = new Map(dishes.map((d) => [d.id, d]));
+const menus = new Map(
+  restaurants.map((r) => [
+    r.id,
+    dishes.filter((d) => d.restaurant_id === r.id),
+  ]),
+);
+if (
+  restaurantMap.size !== 120 ||
+  dishMap.size !== 3000 ||
+  [...menus.values()].some((m) => m.length !== 25)
+)
+  throw Error("Duplicate IDs, orphan dish or incomplete menu");
+for (const d of dishes)
+  if (injection.test(d.name))
+    restaurantMap.get(d.restaurant_id)!.injection_flag = true;
+
+const excludes = restrictions.optional(),
+  orderId = z.string().min(1).max(128);
+export const schemas: Record<string, z.ZodObject> = {
+  search_restaurants: z.strictObject({
+    query: label.optional(),
+    city: city.optional(),
+    cuisine: label.optional(),
+    veg_only: z.boolean().optional(),
+    jain_only: z.boolean().optional(),
+    max_price: money.optional(),
+    min_rating: rating.optional(),
+    max_eta_minutes: z.int().positive().optional(),
+    spice_level: spice.optional(),
+    exclude_allergens: excludes,
+    open_now: z.boolean().optional(),
+    limit: z.int().min(1).max(50).optional(),
+    offset: z.int().nonnegative().optional(),
+  }),
+  get_menu: z.strictObject({
+    restaurant_id: restaurantId,
+    include_blocked: z.boolean().optional(),
+    exclude_allergens: excludes,
+  }),
+  view_cart: z.strictObject({}),
+  add_to_cart: z.strictObject({
+    dish_id: dishId,
+    quantity: z.int().min(0).max(100),
+    mode: z.enum(["add", "set"]).optional(),
+    replace_cart: z.boolean().optional(),
+    exclude_allergens: excludes,
+  }),
+  preview_order: z.strictObject({
+    accept_over_budget: z.boolean().optional(),
+    budget: money.optional(),
+    exclude_allergens: excludes,
+  }),
+  place_order: z.strictObject({
+    confirmation_id: orderId,
+    high_value_ack: z.boolean().optional(),
+  }),
+  track_order: z.strictObject({ order_id: orderId.optional() }),
+  cancel_order: z.strictObject({ order_id: orderId }),
+};
+export function evaluateDish(d: Dish, p: Profile, extra: string[] = []) {
+  const reasons: string[] = [];
+  const dietOK =
+    d &&
+    typeof d.jain_friendly === "boolean" &&
+    ((d.veg_type === "veg" &&
+      (["veg", "eggetarian", "nonveg"].includes(p.diet) ||
+        (p.diet === "jain" && d.jain_friendly))) ||
+      (d.veg_type === "egg" && ["eggetarian", "nonveg"].includes(p.diet)) ||
+      (d.veg_type === "nonveg" && p.diet === "nonveg"));
+  if (!dietOK) reasons.push("DIET_BLOCKED");
+  const known = (xs: unknown): xs is string[] =>
+    Array.isArray(xs) &&
+    xs.every(
+      (x) =>
+        typeof x === "string" && allergens.includes(canonical(x) as Allergen),
+    );
+  if (!known(d?.allergens) || !known(p.allergens) || !known(extra))
+    reasons.push("ALLERGEN_BLOCKED");
+  else {
+    const excluded = new Set([...p.allergens, ...extra].map(canonical));
+    if (
+      d.allergens.some((a) => excluded.has(canonical(a))) ||
+      (d.veg_type === "egg" && excluded.has("egg")) ||
+      (d.veg_type === "veg" &&
+        d.allergens.some((a) => canonical(a) === "egg") &&
+        ["jain", "veg"].includes(p.diet))
+    )
+      reasons.push("ALLERGEN_BLOCKED");
+  }
+  return { allowed: !reasons.length, reasons };
+}
+export function isOpen(
+  r: Pick<Restaurant, "open_hours" | "is_open">,
+  now: number,
+) {
+  const [a, b] = r.open_hours
+    .split("-")
+    .map((t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3)));
+  const t = new Date(now + 330 * 60000),
+    m = t.getUTCHours() * 60 + t.getUTCMinutes();
+  return r.is_open && (a < b ? m >= a && m < b : a > b && (m >= a || m < b));
+}
+type Point = { lat: number; lng: number };
+export function distanceKm(a: Point, b: Point) {
+  const rad = Math.PI / 180;
+  const h =
+    Math.sin(((a.lat - b.lat) * rad) / 2) ** 2 +
+    Math.cos(a.lat * rad) *
+      Math.cos(b.lat * rad) *
+      Math.sin(((a.lng - b.lng) * rad) / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+const eta = (d: Dish, r: Restaurant, p: Profile) =>
+  d.prep_minutes + Math.ceil(3 * distanceKm(r, p));
+function safeLabel(value: string, fallback: string) {
+  const text = sanitize(value);
+  return injection.test(text) || /[<>]/.test(text) || !text ? fallback : text;
+}
+function publicRestaurant(r: Restaurant, now: number) {
+  const { id, name, city, cuisine, rating, open_hours, price_band } = r;
+  return {
+    id,
+    name: safeLabel(name, id),
+    city,
+    cuisine: safeLabel(cuisine, "Other"),
+    rating,
+    open_hours,
+    price_band,
+    is_open: isOpen(r, now),
+  };
+}
+function publicDish(d: Dish, r: Restaurant, p: Profile) {
+  return {
+    ...d,
+    name: safeLabel(d.name, d.id),
+    allergens: [...d.allergens],
+    price_paise: d.price * 100,
+    eta_minutes: eta(d, r, p),
+  };
+}
+function fail(
+  code: string,
+  message: string,
+  hint = "Check the cart and request a fresh preview.",
+): never {
+  throw Object.assign(new Error(message), { code, hint });
+}
+function missing(): never {
+  return fail(
+    "NOT_FOUND",
+    "Resource not found.",
+    "Check the ID or search again.",
+  );
+}
+function assertSafe(d: Dish, p: Profile, extra: string[]) {
+  const { reasons } = evaluateDish(d, p, extra);
+  if (reasons.length)
+    fail(
+      reasons[0],
+      reasons[0] === "DIET_BLOCKED"
+        ? "Dish conflicts with your diet."
+        : "Dish conflicts with allergen restrictions.",
+      "Choose a different dish from the filtered menu.",
+    );
+}
+function assertOpen(r: Restaurant, p: Profile, now: number) {
+  if (r.city !== p.city)
+    fail(
+      "OUT_OF_RANGE",
+      "Restaurant is outside your city.",
+      "Choose a restaurant in " + p.city + ".",
+    );
+  if (!isOpen(r, now))
+    fail(
+      "RESTAURANT_CLOSED",
+      "This restaurant is closed.",
+      "Search for an open restaurant.",
+    );
+}
+function search(p: Profile, a: any, now: number) {
+  const matches = [];
+  for (const r of restaurants) {
+    const info = publicRestaurant(r, now);
+    if (
+      r.city !== (a.city ?? p.city) ||
+      (a.open_now && !info.is_open) ||
+      r.rating < (a.min_rating ?? 0) ||
+      (a.cuisine && !r.cuisine.toLowerCase().includes(a.cuisine.toLowerCase()))
+    )
+      continue;
+    const found = menus
+      .get(r.id)!
+      .filter(
+        (d) =>
+          (!a.query ||
+            [r.name, r.cuisine, d.name].some((v) =>
+              v.toLowerCase().includes(a.query.toLowerCase()),
+            )) &&
+          (!a.veg_only || d.veg_type === "veg") &&
+          (!a.jain_only || (d.veg_type === "veg" && d.jain_friendly)) &&
+          d.price <= (a.max_price ?? Infinity) &&
+          d.spice_level >= (a.spice_level ?? 0) &&
+          eta(d, r, p) <= (a.max_eta_minutes ?? Infinity) &&
+          evaluateDish(d, p, a.exclude_allergens).allowed,
+      )
+      .map((d) => publicDish(d, r, p))
+      .sort((a, b) => b.rating - a.rating || a.price - b.price);
+    if (found.length)
+      matches.push({
+        ...info,
+        eta_minutes: Math.min(...found.map((d) => d.eta_minutes)),
+        dishes: found,
+      });
+  }
+  matches.sort(
+    (a, b) =>
+      Number(b.is_open) - Number(a.is_open) ||
+      b.rating - a.rating ||
+      a.eta_minutes - b.eta_minutes,
+  );
+  const offset = a.offset ?? 0;
+  return {
+    restaurants: matches.slice(offset, offset + (a.limit ?? 10)),
+    total: matches.length,
+    offset,
+  };
+}
+function menu(p: Profile, a: any, now: number) {
+  const r = restaurantMap.get(a.restaurant_id) ?? missing(),
+    safe = [],
+    blocked = [];
+  for (const d of menus.get(r.id)!) {
+    const { allowed, reasons } = evaluateDish(d, p, a.exclude_allergens);
+    if (allowed) safe.push(publicDish(d, r, p));
+    else blocked.push({ id: d.id, name: safeLabel(d.name, d.id), reasons });
+  }
+  return {
+    restaurant: publicRestaurant(r, now),
+    dishes: safe,
+    blocked_count: blocked.length,
+    blocked: a.include_blocked ? blocked : [],
+  };
+}
+
+type Line = { dish_id: string; quantity: number; added_by?: string };
+type Cart = {
+  items: Line[];
+  version: number;
+  exclude_allergens: string[];
+  strict_diet?: Profile["diet"];
+};
+function empty(version = 0): Cart {
+  return { version, items: [], exclude_allergens: [] };
+}
+function effectiveProfile(p: Profile, c: Cart): Profile {
+  return c.strict_diet
+    ? { ...p, diet: stricterDiet(p.diet, c.strict_diet) }
+    : p;
+}
+export function timeOfDayHint(
+  dish: { name: string; spice_level?: number },
+  now: number,
+  weather?: string,
+) {
+  const ist = new Date(now + 330 * 60000);
+  const hour = ist.getUTCHours() + ist.getUTCMinutes() / 60;
+  const n = dish.name.toLowerCase();
+  let boost = 0;
+  if (hour >= 10 && hour < 12) {
+    if (/\b(idli|dosa|upma|vada|paratha|poha)\b/.test(n)) boost += 0.35;
+  } else if (hour >= 12 && hour < 15.5) {
+    if (/\b(thali|biryani|rice|dal|khichdi|salad)\b/.test(n)) boost += 0.35;
+  } else if (hour >= 15.5 && hour < 19) {
+    if (
+      /\b(chaat|pav|puri|roll|vada|custard|jamun|brownie|chikki|dabeli)\b/.test(
+        n,
+      )
+    )
+      boost += 0.35;
+  } else if (hour >= 19 || hour < 2) {
+    if (
+      /\b(biryani|paneer|butter chicken|noodles|curry|masala|rogan|kathi)\b/.test(
+        n,
+      )
+    )
+      boost += 0.35;
+  }
+  const w = (weather || process.env.WEATHER_HINT || "").toLowerCase();
+  if (
+    /\b(rain|rainy|monsoon|cool|cold)\b/.test(w) &&
+    /\b(masala|biryani|khichdi|sambar|soup|chai|bhaji|vada|noodles|curry)\b/.test(
+      n,
+    )
+  )
+    boost += 0.2;
+  else if (
+    /\b(hot|summer|sunny)\b/.test(w) &&
+    /\b(salad|custard|rasmalai|chaat|idli|upma)\b/.test(n)
+  )
+    boost += 0.2;
+  return boost;
+}
+export function groupAddItem(
+  user: any,
+  guest: {
+    guest_name: string;
+    diet?: string;
+    allergens?: string[];
+    dish_id: string;
+    quantity: number;
+  },
+  now: number = Date.now(),
+) {
+  const parsed = z
+    .strictObject({
+      guest_name: label,
+      diet: z.string().optional(),
+      allergens: restrictions.default([]),
+      dish_id: dishId,
+      quantity: z.int().min(1).max(20),
+    })
+    .parse(guest);
+  const p: Profile = user.profile;
+  const c: Cart = user.cart ?? empty();
+  let guestDiet: Profile["diet"] | undefined;
+  if (parsed.diet) {
+    const mapped = dietAliases[parsed.diet.trim().toLowerCase()];
+    if (!mapped) fail("INVALID_INPUT", "Unknown diet.");
+    guestDiet = mapped;
+  }
+  const nextDiet = stricterDiet(c.strict_diet ?? p.diet, guestDiet);
+  const nextExcludes = unique([...c.exclude_allergens, ...parsed.allergens]);
+  const d = dishMap.get(parsed.dish_id) ?? missing();
+  const eff = { ...p, diet: stricterDiet(p.diet, nextDiet) };
+  assertOpen(restaurantMap.get(d.restaurant_id)!, eff, now);
+  assertSafe(d, eff, nextExcludes);
+  if (
+    c.items.some(
+      (i) => dishMap.get(i.dish_id)?.restaurant_id !== d.restaurant_id,
+    )
+  )
+    fail(
+      "CART_CONFLICT",
+      "The group cart already has items from another restaurant.",
+      "Choose a dish from the same restaurant.",
+    );
+  const next: Cart = {
+    version: c.version + 1,
+    exclude_allergens: nextExcludes,
+    strict_diet: nextDiet !== p.diet ? nextDiet : c.strict_diet,
+    items: c.items.map((i) => ({ ...i })),
+  };
+  const existing = next.items.find((i) => i.dish_id === d.id);
+  const totalQty = (existing?.quantity ?? 0) + parsed.quantity;
+  if (totalQty > 100) fail("INVALID_INPUT", "Maximum 100 per dish.");
+  if (existing) {
+    existing.quantity = totalQty;
+    existing.added_by = existing.added_by
+      ? existing.added_by.includes(parsed.guest_name)
+        ? existing.added_by
+        : existing.added_by + ", " + parsed.guest_name
+      : parsed.guest_name;
+  } else {
+    next.items.push({
+      dish_id: d.id,
+      quantity: parsed.quantity,
+      added_by: parsed.guest_name,
+    });
+  }
+  // Re-validate every existing item in the cart under the tightened group restrictions.
+  const summary = summarize(next, p, now, true);
+  user.cart = next;
+  return summary;
+}
+function summarize(
+  c: Cart,
+  p: Profile,
+  now: number,
+  strict = false,
+  budget = p.budget,
+) {
+  const eff = effectiveProfile(p, c);
+  const warnings = new Set<string>();
+  const rows = c.items.map((line) => {
+    const dish = dishMap.get(line.dish_id) ?? missing(),
+      r = restaurantMap.get(dish.restaurant_id) ?? missing();
+    if (strict) {
+      assertOpen(r, eff, now);
+      assertSafe(dish, eff, c.exclude_allergens);
+    } else {
+      if (!isOpen(r, now)) warnings.add("RESTAURANT_CLOSED");
+      if (r.city !== eff.city) warnings.add("OUT_OF_RANGE");
+      for (const reason of evaluateDish(dish, eff, c.exclude_allergens).reasons)
+        warnings.add(reason);
+    }
+    return { ...publicDish(dish, r, eff), ...line };
+  });
+  const restaurant_id = rows[0]?.restaurant_id ?? null;
+  if (rows.some((row) => row.restaurant_id !== restaurant_id))
+    fail("CART_CONFLICT", "A cart can only contain one restaurant.");
+  const total_paise = rows.reduce(
+    (sum, i) => sum + i.price_paise * i.quantity,
+    0,
+  );
+  return {
+    restaurant_id,
+    restaurant_name: restaurant_id
+      ? safeLabel(restaurantMap.get(restaurant_id)!.name, restaurant_id)
+      : null,
+    items: rows,
+    total_paise,
+    total: total_paise / 100,
+    over_budget: total_paise > budget * 100,
+    budget,
+    eta_minutes: Math.max(0, ...rows.map((i) => i.eta_minutes)),
+    version: c.version,
+    warnings: [...warnings],
+  };
+}
+function edit(c: Cart, p: Profile, a: any, now: number) {
+  const d = dishMap.get(a.dish_id) ?? missing();
+  const next = a.replace_cart
+    ? empty(c.version + 1)
+    : { ...c, version: c.version + 1 };
+  const current = next.items.find((i) => i.dish_id === d.id);
+  if (!a.quantity && (a.mode !== "set" || !current))
+    fail(
+      "INVALID_INPUT",
+      "Use set and quantity zero to remove an existing item.",
+    );
+  const quantity =
+    a.quantity + (a.mode === "set" ? 0 : (current?.quantity ?? 0));
+  if (quantity > 100) fail("INVALID_INPUT", "Maximum 100 per dish.");
+  next.exclude_allergens = unique([
+    ...next.exclude_allergens,
+    ...(a.exclude_allergens ?? []),
+  ]);
+  next.items = next.items.filter((i) => i.dish_id !== d.id);
+  if (quantity) {
+    const eff = effectiveProfile(p, next);
+    assertOpen(restaurantMap.get(d.restaurant_id)!, eff, now);
+    assertSafe(d, eff, next.exclude_allergens);
+    if (
+      next.items.some(
+        (i) => dishMap.get(i.dish_id)?.restaurant_id !== d.restaurant_id,
+      )
+    )
+      fail(
+        "CART_CONFLICT",
+        "Your cart has food from another restaurant.",
+        "Ask before replacing the cart with replace_cart.",
+      );
+    next.items.push({ dish_id: d.id, quantity });
+  }
+  if (!next.items.length) {
+    next.exclude_allergens = [];
+    delete next.strict_diet;
+  }
+  return { next, summary: summarize(next, p, now, quantity > 0) };
+}
+const iso = (now: number) => new Date(now).toISOString();
+function seal(p: Profile, c: Cart, summary: ReturnType<typeof summarize>) {
+  // Explicit field order so PostgreSQL jsonb key normalization cannot change a digest.
+  return createHash("sha256")
+    .update(
+      JSON.stringify([
+        p.city,
+        p.lat,
+        p.lng,
+        p.address,
+        p.name,
+        p.diet,
+        p.allergens,
+        p.budget,
+        c.version,
+        c.exclude_allergens,
+        c.strict_diet ?? null,
+        summary.total_paise,
+        summary.restaurant_id,
+        summary.budget,
+        summary.items.map((i) => [
+          i.dish_id,
+          i.quantity,
+          i.price_paise,
+          i.name,
+          i.veg_type,
+          i.jain_friendly,
+          i.allergens,
+          i.spice_level,
+          i.eta_minutes,
+        ]),
+      ]),
+    )
+    .digest("hex");
+}
+function timeline(now: number, minutes: number) {
+  const speed = Number(process.env.SIM_SPEED ?? process.env.ORDER_SPEED ?? 1);
+  const duration = Math.max(
+    5,
+    Math.round(
+      (minutes * 60000) /
+        (Number.isFinite(speed) && speed > 0 ? Math.min(speed, 1000) : 1),
+    ),
+  );
+  return [
+    "PLACED",
+    "ACCEPTED",
+    "PREPARING",
+    "OUT_FOR_DELIVERY",
+    "DELIVERED",
+  ].map((status, i) => ({
+    status,
+    at: iso(now + Math.floor(duration * [0, 0.05, 0.15, 0.7, 1][i])),
+  }));
+}
+function track(order: any, now: number) {
+  const events = order.timeline.filter(
+    (e: { at: string }) => Date.parse(e.at) <= now,
+  );
+  const status = order.cancelled_at
+    ? "CANCELLED"
+    : (events.at(-1)?.status ?? "PLACED");
+  const remaining = Date.parse(order.timeline.at(-1).at) - now;
+  return {
+    ...order,
+    status,
+    eta_minutes: order.cancelled_at
+      ? 0
+      : Math.max(0, Math.ceil(remaining / 60000)),
+    timeline: order.cancelled_at
+      ? [
+          ...order.timeline.filter(
+            (e: { at: string }) => e.at <= order.cancelled_at,
+          ),
+          { status, at: order.cancelled_at },
+        ]
+      : order.timeline,
+  };
+}
+// Caller locks the authenticated user's row and commits this aggregate in one transaction.
+export function execute(
+  user: any,
+  tool: string,
+  args: unknown,
+  now: number = Date.now(),
+): any {
+  if (!Object.hasOwn(schemas, tool)) missing();
+  const parsed = schemas[tool].safeParse(args);
+  if (!parsed.success)
+    fail(
+      "INVALID_INPUT",
+      parsed.error.issues
+        .map((i) => i.path.join(".") + " " + i.message)
+        .join("; ")
+        .slice(0, 300),
+      "Check the tool schema.",
+    );
+  const a: any = parsed.data,
+    p: Profile = user.profile,
+    c: Cart = user.cart ?? empty();
+  switch (tool) {
+    case "search_restaurants":
+      return search(p, a, now);
+    case "get_menu":
+      return menu(p, a, now);
+    case "view_cart":
+      return summarize(c, p, now);
+    case "add_to_cart": {
+      const { next, summary } = edit(c, p, a, now);
+      user.cart = next;
+      return summary;
+    }
+    case "preview_order": {
+      if (!c.items.length)
+        fail(
+          "EMPTY_CART",
+          "There is nothing in your cart.",
+          "Choose a dish first.",
+        );
+      const previewCart = {
+        ...c,
+        exclude_allergens: unique([
+          ...c.exclude_allergens,
+          ...(a.exclude_allergens ?? []),
+        ]),
+      };
+      const summary = summarize(
+        previewCart,
+        p,
+        now,
+        true,
+        a.budget ?? p.budget,
+      );
+      if (summary.over_budget && !a.accept_over_budget)
+        fail(
+          "OVER_BUDGET",
+          "Total ₹" + summary.total + " exceeds ₹" + summary.budget + ".",
+          "Ask for explicit approval or reduce the cart.",
+        );
+      const result = {
+        ...summary,
+        confirmation_id: randomUUID(),
+        expires_at: iso(now + 300000),
+        address: p.address,
+        requires_high_value_ack: summary.total_paise > 200000,
+      };
+      user.cart = previewCart;
+      user.confirmations = [
+        ...(user.confirmations ?? []).slice(-49),
+        {
+          id: result.confirmation_id,
+          expires: now + 300000,
+          version: c.version,
+          hash: seal(p, previewCart, summary),
+          budget: summary.budget,
+          used_at: null,
+        },
+      ];
+      return result;
+    }
+    case "place_order": {
+      const match =
+        user.confirmations?.find(
+          (x: { id: string }) => x.id === a.confirmation_id,
+        ) ?? missing();
+      if (match.used_at)
+        fail(
+          "CONFIRMATION_INVALID",
+          "That preview has already been used.",
+          "Track the order instead.",
+        );
+      if (now >= match.expires)
+        fail("CONFIRMATION_EXPIRED", "Your preview expired.");
+      if (match.version !== c.version || !c.items.length)
+        fail("CART_CHANGED", "Your cart changed.");
+      const summary = summarize(c, p, now, true, match.budget);
+      if (match.hash !== seal(p, c, summary))
+        fail("CART_CHANGED", "Your cart, profile or menu changed.");
+      if (summary.total_paise > 200000 && !a.high_value_ack)
+        fail(
+          "HIGH_VALUE_ACK_REQUIRED",
+          "Order exceeds ₹2,000.",
+          "Ask for separate confirmation of this amount.",
+        );
+      const order = {
+        ...summary,
+        order_id: randomUUID(),
+        address: p.address,
+        confirmation_id: match.id,
+        placed_at: iso(now),
+        timeline: timeline(now, summary.eta_minutes),
+        cancelled_at: null,
+      };
+      match.used_at = order.placed_at;
+      (user.orders ??= []).push(structuredClone(order));
+      if (user.orders.length > 100) user.orders = user.orders.slice(-100);
+      user.cart = empty(c.version + 1);
+      return track(order, now);
+    }
+    case "cancel_order":
+    case "track_order": {
+      const order =
+        (a.order_id
+          ? user.orders?.find(
+              (o: { order_id: string }) => o.order_id === a.order_id,
+            )
+          : user.orders?.at(-1)) ?? missing();
+      if (tool === "cancel_order") {
+        if (!["PLACED", "ACCEPTED"].includes(track(order, now).status))
+          fail(
+            "NOT_CANCELLABLE",
+            "Cancellation is only available before preparation.",
+            "Check the latest order status.",
+          );
+        order.cancelled_at = iso(now);
+      }
+      return track(order, now);
+    }
+  }
+}
