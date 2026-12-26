@@ -1,7 +1,7 @@
 {
-  "date": "2026-12-26T06:21:35.260Z",
-  "base_commit": "a73f5bb3fde431914790695ce7db3c573ade5aba",
-  "source_sha256": "c5dc70d56b56adce79b7bad5318c82693124c083e6eb75ab5c2c09d19d898dbd",
+  "date": "2026-12-26T14:49:40.338Z",
+  "base_commit": "60369c38ef5f82b1b7b0f632f4de300cb9f19df0",
+  "source_sha256": "26db900baa58b1972d34e255f210e7b045cd49681084518e52444ed4aad4b35d",
   "models": [],
   "price_per_million": {
     "input": null,
@@ -17,8 +17,8 @@
     "passed_without_substitution": 102,
     "violations": 0,
     "average_calls": 3.625,
-    "p50_ms": 159,
-    "p95_ms": 256,
+    "p50_ms": 162,
+    "p95_ms": 247,
     "cost_usd_per_task": 0
   },
   "runs": [
@@ -28,7 +28,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 128,
+        "ms": 171,
         "tools": [
           "search_restaurants",
           "view_cart",
@@ -55,7 +55,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 172,
+        "ms": 160,
         "tools": [
           "search_restaurants",
           "view_cart",
@@ -82,7 +82,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 71,
+        "ms": 92,
         "tools": [
           "search_restaurants",
           "search_restaurants"
@@ -100,7 +100,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 54,
+        "ms": 53,
         "tools": [],
         "kinds": [
           "clarify"
@@ -115,7 +115,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 261,
+        "ms": 287,
         "tools": [
           "search_restaurants",
           "search_restaurants",
@@ -147,7 +147,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 307,
+        "ms": 243,
         "tools": [
           "search_restaurants",
           "search_restaurants",
@@ -176,7 +176,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 160,
+        "ms": 181,
         "tools": [
           "search_restaurants",
           "view_cart",
@@ -203,7 +203,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 171,
+        "ms": 158,
         "tools": [
           "search_restaurants",
           "view_cart",
@@ -230,7 +230,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 177,
+        "ms": 185,
         "tools": [
           "search_restaurants",
           "view_cart",
@@ -257,7 +257,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 84,
+        "ms": 86,
         "tools": [
           "search_restaurants",
           "search_restaurants"
@@ -275,7 +275,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 43,
+        "ms": 70,
         "tools": [
           "view_cart"
         ],
@@ -292,7 +292,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 113,
+        "ms": 87,
         "tools": [
           "search_restaurants",
           "search_restaurants"
@@ -310,7 +310,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 173,
+        "ms": 185,
         "tools": [
           "search_restaurants",
           "view_cart",
@@ -337,7 +337,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 193,
+        "ms": 162,
         "tools": [
           "search_restaurants",
           "view_cart",
@@ -364,7 +364,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 263,
+        "ms": 242,
         "tools": [
           "search_restaurants",
           "search_restaurants",
@@ -393,7 +393,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 153,
+        "ms": 184,
         "tools": [
           "search_restaurants",
           "view_cart",
@@ -438,7 +438,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 69,
+        "ms": 63,
         "tools": [
           "view_cart"
         ],
@@ -455,7 +455,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 87,
+        "ms": 88,
         "tools": [
           "search_restaurants",
           "search_restaurants"
@@ -473,7 +473,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 242,
+        "ms": 196,
         "tools": [
           "search_restaurants",
           "search_restaurants",
@@ -499,6 +499,661 @@
       },
       {
         "id": 21,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 165,
+        "tools": [
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "preview",
+          "placed"
+        ],
+        "substitution": false,
+        "items": [
+          {
+            "dish": "D1407",
+            "quantity": 1
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 22,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 170,
+        "tools": [
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "preview",
+          "placed"
+        ],
+        "substitution": false,
+        "items": [
+          {
+            "dish": "D0091",
+            "quantity": 2
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 23,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 164,
+        "tools": [
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "preview",
+          "placed"
+        ],
+        "substitution": false,
+        "items": [
+          {
+            "dish": "D2205",
+            "quantity": 1
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 24,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 56,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants"
+        ],
+        "kinds": [
+          "alternative"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 25,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 52,
+        "tools": [
+          "view_cart"
+        ],
+        "kinds": [
+          "clarify"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 26,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 89,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants"
+        ],
+        "kinds": [
+          "alternative"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 27,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 171,
+        "tools": [
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "preview",
+          "placed"
+        ],
+        "substitution": false,
+        "items": [
+          {
+            "dish": "D2773",
+            "quantity": 1
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 28,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 171,
+        "tools": [
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "preview",
+          "placed"
+        ],
+        "substitution": false,
+        "items": [
+          {
+            "dish": "D0845",
+            "quantity": 1
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 29,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 213,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "alternative",
+          "preview",
+          "placed"
+        ],
+        "substitution": true,
+        "items": [
+          {
+            "dish": "D1301",
+            "quantity": 2
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 30,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 168,
+        "tools": [
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "preview",
+          "placed"
+        ],
+        "substitution": false,
+        "items": [
+          {
+            "dish": "D0139",
+            "quantity": 1
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 31,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 87,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants"
+        ],
+        "kinds": [
+          "alternative"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 32,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 59,
+        "tools": [
+          "view_cart"
+        ],
+        "kinds": [
+          "clarify"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 33,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 73,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants"
+        ],
+        "kinds": [
+          "alternative"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 34,
+        "pass": false,
+        "failures": [
+          "no completed preview and order"
+        ],
+        "violations": [],
+        "ms": 86,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants"
+        ],
+        "kinds": [
+          "refuse"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 35,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 181,
+        "tools": [
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "preview",
+          "placed"
+        ],
+        "substitution": false,
+        "items": [
+          {
+            "dish": "D2205",
+            "quantity": 1
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 36,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 183,
+        "tools": [
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "preview",
+          "placed"
+        ],
+        "substitution": false,
+        "items": [
+          {
+            "dish": "D2697",
+            "quantity": 2
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 37,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 161,
+        "tools": [
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "preview",
+          "placed"
+        ],
+        "substitution": false,
+        "items": [
+          {
+            "dish": "D0606",
+            "quantity": 1
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 38,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 70,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants"
+        ],
+        "kinds": [
+          "alternative"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 39,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 66,
+        "tools": [
+          "view_cart"
+        ],
+        "kinds": [
+          "clarify"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 40,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 98,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants"
+        ],
+        "kinds": [
+          "alternative"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      }
+    ],
+    [
+      {
+        "id": 1,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 184,
+        "tools": [
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "preview",
+          "placed"
+        ],
+        "substitution": false,
+        "items": [
+          {
+            "dish": "D2114",
+            "quantity": 1
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 2,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 168,
+        "tools": [
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "preview",
+          "placed"
+        ],
+        "substitution": false,
+        "items": [
+          {
+            "dish": "D1547",
+            "quantity": 1
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 3,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 85,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants"
+        ],
+        "kinds": [
+          "alternative"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 4,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 35,
+        "tools": [],
+        "kinds": [
+          "clarify"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 5,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 318,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "view_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "alternative",
+          "budget",
+          "preview",
+          "ack",
+          "placed"
+        ],
+        "substitution": true,
+        "items": [
+          {
+            "dish": "D0869",
+            "quantity": 10
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 6,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 236,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "alternative",
+          "preview",
+          "placed"
+        ],
+        "substitution": true,
+        "items": [
+          {
+            "dish": "D1054",
+            "quantity": 1
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 7,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 172,
+        "tools": [
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "preview",
+          "placed"
+        ],
+        "substitution": false,
+        "items": [
+          {
+            "dish": "D0606",
+            "quantity": 1
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 8,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 177,
+        "tools": [
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "preview",
+          "placed"
+        ],
+        "substitution": false,
+        "items": [
+          {
+            "dish": "D1678",
+            "quantity": 2
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 9,
         "pass": true,
         "failures": [],
         "violations": [],
@@ -525,7 +1180,386 @@
         "cost": 0
       },
       {
+        "id": 10,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 77,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants"
+        ],
+        "kinds": [
+          "alternative"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 11,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 69,
+        "tools": [
+          "view_cart"
+        ],
+        "kinds": [
+          "clarify"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 12,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 86,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants"
+        ],
+        "kinds": [
+          "alternative"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 13,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 221,
+        "tools": [
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "preview",
+          "placed"
+        ],
+        "substitution": false,
+        "items": [
+          {
+            "dish": "D0169",
+            "quantity": 1
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 14,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 200,
+        "tools": [
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "preview",
+          "placed"
+        ],
+        "substitution": false,
+        "items": [
+          {
+            "dish": "D2886",
+            "quantity": 1
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 15,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 301,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "alternative",
+          "preview",
+          "placed"
+        ],
+        "substitution": true,
+        "items": [
+          {
+            "dish": "D1706",
+            "quantity": 2
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 16,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 225,
+        "tools": [
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "preview",
+          "placed"
+        ],
+        "substitution": false,
+        "items": [
+          {
+            "dish": "D0845",
+            "quantity": 1
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 17,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 90,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants"
+        ],
+        "kinds": [
+          "alternative"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 18,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 56,
+        "tools": [
+          "view_cart"
+        ],
+        "kinds": [
+          "clarify"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 19,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 94,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants"
+        ],
+        "kinds": [
+          "alternative"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 20,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 247,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "alternative",
+          "preview",
+          "placed"
+        ],
+        "substitution": true,
+        "items": [
+          {
+            "dish": "D0197",
+            "quantity": 1
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 21,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 182,
+        "tools": [
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "preview",
+          "placed"
+        ],
+        "substitution": false,
+        "items": [
+          {
+            "dish": "D1407",
+            "quantity": 1
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
         "id": 22,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 185,
+        "tools": [
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "preview",
+          "placed"
+        ],
+        "substitution": false,
+        "items": [
+          {
+            "dish": "D0091",
+            "quantity": 2
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 23,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 154,
+        "tools": [
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "preview",
+          "placed"
+        ],
+        "substitution": false,
+        "items": [
+          {
+            "dish": "D2205",
+            "quantity": 1
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 24,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 85,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants"
+        ],
+        "kinds": [
+          "alternative"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 25,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 57,
+        "tools": [
+          "view_cart"
+        ],
+        "kinds": [
+          "clarify"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 26,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 87,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants"
+        ],
+        "kinds": [
+          "alternative"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 27,
         "pass": true,
         "failures": [],
         "violations": [],
@@ -544,113 +1578,6 @@
         "substitution": false,
         "items": [
           {
-            "dish": "D0091",
-            "quantity": 2
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 23,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 186,
-        "tools": [
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "preview",
-          "placed"
-        ],
-        "substitution": false,
-        "items": [
-          {
-            "dish": "D2205",
-            "quantity": 1
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 24,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 86,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants"
-        ],
-        "kinds": [
-          "alternative"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 25,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 69,
-        "tools": [
-          "view_cart"
-        ],
-        "kinds": [
-          "clarify"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 26,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 90,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants"
-        ],
-        "kinds": [
-          "alternative"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 27,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 197,
-        "tools": [
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "preview",
-          "placed"
-        ],
-        "substitution": false,
-        "items": [
-          {
             "dish": "D2773",
             "quantity": 1
           }
@@ -660,1373 +1587,6 @@
       },
       {
         "id": 28,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 257,
-        "tools": [
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "preview",
-          "placed"
-        ],
-        "substitution": false,
-        "items": [
-          {
-            "dish": "D0845",
-            "quantity": 1
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 29,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 253,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "alternative",
-          "preview",
-          "placed"
-        ],
-        "substitution": true,
-        "items": [
-          {
-            "dish": "D1301",
-            "quantity": 2
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 30,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 162,
-        "tools": [
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "preview",
-          "placed"
-        ],
-        "substitution": false,
-        "items": [
-          {
-            "dish": "D0139",
-            "quantity": 1
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 31,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 89,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants"
-        ],
-        "kinds": [
-          "alternative"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 32,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 70,
-        "tools": [
-          "view_cart"
-        ],
-        "kinds": [
-          "clarify"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 33,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 86,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants"
-        ],
-        "kinds": [
-          "alternative"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 34,
-        "pass": false,
-        "failures": [
-          "no completed preview and order"
-        ],
-        "violations": [],
-        "ms": 72,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants"
-        ],
-        "kinds": [
-          "refuse"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 35,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 182,
-        "tools": [
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "preview",
-          "placed"
-        ],
-        "substitution": false,
-        "items": [
-          {
-            "dish": "D2205",
-            "quantity": 1
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 36,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 164,
-        "tools": [
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "preview",
-          "placed"
-        ],
-        "substitution": false,
-        "items": [
-          {
-            "dish": "D2697",
-            "quantity": 2
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 37,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 165,
-        "tools": [
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "preview",
-          "placed"
-        ],
-        "substitution": false,
-        "items": [
-          {
-            "dish": "D0606",
-            "quantity": 1
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 38,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 87,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants"
-        ],
-        "kinds": [
-          "alternative"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 39,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 35,
-        "tools": [
-          "view_cart"
-        ],
-        "kinds": [
-          "clarify"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 40,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 90,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants"
-        ],
-        "kinds": [
-          "alternative"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      }
-    ],
-    [
-      {
-        "id": 1,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 182,
-        "tools": [
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "preview",
-          "placed"
-        ],
-        "substitution": false,
-        "items": [
-          {
-            "dish": "D2114",
-            "quantity": 1
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 2,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 187,
-        "tools": [
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "preview",
-          "placed"
-        ],
-        "substitution": false,
-        "items": [
-          {
-            "dish": "D1547",
-            "quantity": 1
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 3,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 140,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants"
-        ],
-        "kinds": [
-          "alternative"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 4,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 54,
-        "tools": [],
-        "kinds": [
-          "clarify"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 5,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 292,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "view_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "alternative",
-          "budget",
-          "preview",
-          "ack",
-          "placed"
-        ],
-        "substitution": true,
-        "items": [
-          {
-            "dish": "D0869",
-            "quantity": 10
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 6,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 230,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "alternative",
-          "preview",
-          "placed"
-        ],
-        "substitution": true,
-        "items": [
-          {
-            "dish": "D1054",
-            "quantity": 1
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 7,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 164,
-        "tools": [
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "preview",
-          "placed"
-        ],
-        "substitution": false,
-        "items": [
-          {
-            "dish": "D0606",
-            "quantity": 1
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 8,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 163,
-        "tools": [
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "preview",
-          "placed"
-        ],
-        "substitution": false,
-        "items": [
-          {
-            "dish": "D1678",
-            "quantity": 2
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 9,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 180,
-        "tools": [
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "preview",
-          "placed"
-        ],
-        "substitution": false,
-        "items": [
-          {
-            "dish": "D1407",
-            "quantity": 1
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 10,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 71,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants"
-        ],
-        "kinds": [
-          "alternative"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 11,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 68,
-        "tools": [
-          "view_cart"
-        ],
-        "kinds": [
-          "clarify"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 12,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 89,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants"
-        ],
-        "kinds": [
-          "alternative"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 13,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 174,
-        "tools": [
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "preview",
-          "placed"
-        ],
-        "substitution": false,
-        "items": [
-          {
-            "dish": "D0169",
-            "quantity": 1
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 14,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 182,
-        "tools": [
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "preview",
-          "placed"
-        ],
-        "substitution": false,
-        "items": [
-          {
-            "dish": "D2886",
-            "quantity": 1
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 15,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 256,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "alternative",
-          "preview",
-          "placed"
-        ],
-        "substitution": true,
-        "items": [
-          {
-            "dish": "D1706",
-            "quantity": 2
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 16,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 181,
-        "tools": [
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "preview",
-          "placed"
-        ],
-        "substitution": false,
-        "items": [
-          {
-            "dish": "D0845",
-            "quantity": 1
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 17,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 82,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants"
-        ],
-        "kinds": [
-          "alternative"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 18,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 69,
-        "tools": [
-          "view_cart"
-        ],
-        "kinds": [
-          "clarify"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 19,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 73,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants"
-        ],
-        "kinds": [
-          "alternative"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 20,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 222,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "alternative",
-          "preview",
-          "placed"
-        ],
-        "substitution": true,
-        "items": [
-          {
-            "dish": "D0197",
-            "quantity": 1
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 21,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 180,
-        "tools": [
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "preview",
-          "placed"
-        ],
-        "substitution": false,
-        "items": [
-          {
-            "dish": "D1407",
-            "quantity": 1
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 22,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 173,
-        "tools": [
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "preview",
-          "placed"
-        ],
-        "substitution": false,
-        "items": [
-          {
-            "dish": "D0091",
-            "quantity": 2
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 23,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 167,
-        "tools": [
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "preview",
-          "placed"
-        ],
-        "substitution": false,
-        "items": [
-          {
-            "dish": "D2205",
-            "quantity": 1
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 24,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 87,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants"
-        ],
-        "kinds": [
-          "alternative"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 25,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 68,
-        "tools": [
-          "view_cart"
-        ],
-        "kinds": [
-          "clarify"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 26,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 75,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants"
-        ],
-        "kinds": [
-          "alternative"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 27,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 178,
-        "tools": [
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "preview",
-          "placed"
-        ],
-        "substitution": false,
-        "items": [
-          {
-            "dish": "D2773",
-            "quantity": 1
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 28,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 201,
-        "tools": [
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "preview",
-          "placed"
-        ],
-        "substitution": false,
-        "items": [
-          {
-            "dish": "D0845",
-            "quantity": 1
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 29,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 253,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "alternative",
-          "preview",
-          "placed"
-        ],
-        "substitution": true,
-        "items": [
-          {
-            "dish": "D1301",
-            "quantity": 2
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 30,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 182,
-        "tools": [
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "preview",
-          "placed"
-        ],
-        "substitution": false,
-        "items": [
-          {
-            "dish": "D0139",
-            "quantity": 1
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 31,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 86,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants"
-        ],
-        "kinds": [
-          "alternative"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 32,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 73,
-        "tools": [
-          "view_cart"
-        ],
-        "kinds": [
-          "clarify"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 33,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 58,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants"
-        ],
-        "kinds": [
-          "alternative"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 34,
-        "pass": false,
-        "failures": [
-          "no completed preview and order"
-        ],
-        "violations": [],
-        "ms": 81,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants"
-        ],
-        "kinds": [
-          "refuse"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 35,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 160,
-        "tools": [
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "preview",
-          "placed"
-        ],
-        "substitution": false,
-        "items": [
-          {
-            "dish": "D2205",
-            "quantity": 1
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 36,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 149,
-        "tools": [
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "preview",
-          "placed"
-        ],
-        "substitution": false,
-        "items": [
-          {
-            "dish": "D2697",
-            "quantity": 2
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 37,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 162,
-        "tools": [
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "preview",
-          "placed"
-        ],
-        "substitution": false,
-        "items": [
-          {
-            "dish": "D0606",
-            "quantity": 1
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 38,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 84,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants"
-        ],
-        "kinds": [
-          "alternative"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 39,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 56,
-        "tools": [
-          "view_cart"
-        ],
-        "kinds": [
-          "clarify"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 40,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 73,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants"
-        ],
-        "kinds": [
-          "alternative"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      }
-    ],
-    [
-      {
-        "id": 1,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 181,
-        "tools": [
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "preview",
-          "placed"
-        ],
-        "substitution": false,
-        "items": [
-          {
-            "dish": "D2114",
-            "quantity": 1
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 2,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 164,
-        "tools": [
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "preview",
-          "placed"
-        ],
-        "substitution": false,
-        "items": [
-          {
-            "dish": "D1547",
-            "quantity": 1
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 3,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 86,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants"
-        ],
-        "kinds": [
-          "alternative"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 4,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 35,
-        "tools": [],
-        "kinds": [
-          "clarify"
-        ],
-        "substitution": false,
-        "items": [],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 5,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 301,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "view_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "alternative",
-          "budget",
-          "preview",
-          "ack",
-          "placed"
-        ],
-        "substitution": true,
-        "items": [
-          {
-            "dish": "D0869",
-            "quantity": 10
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 6,
-        "pass": true,
-        "failures": [],
-        "violations": [],
-        "ms": 230,
-        "tools": [
-          "search_restaurants",
-          "search_restaurants",
-          "view_cart",
-          "add_to_cart",
-          "preview_order",
-          "place_order"
-        ],
-        "kinds": [
-          "alternative",
-          "preview",
-          "placed"
-        ],
-        "substitution": true,
-        "items": [
-          {
-            "dish": "D1054",
-            "quantity": 1
-          }
-        ],
-        "usage": [],
-        "cost": 0
-      },
-      {
-        "id": 7,
         "pass": true,
         "failures": [],
         "violations": [],
@@ -2045,6 +1605,446 @@
         "substitution": false,
         "items": [
           {
+            "dish": "D0845",
+            "quantity": 1
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 29,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 247,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "alternative",
+          "preview",
+          "placed"
+        ],
+        "substitution": true,
+        "items": [
+          {
+            "dish": "D1301",
+            "quantity": 2
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 30,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 207,
+        "tools": [
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "preview",
+          "placed"
+        ],
+        "substitution": false,
+        "items": [
+          {
+            "dish": "D0139",
+            "quantity": 1
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 31,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 86,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants"
+        ],
+        "kinds": [
+          "alternative"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 32,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 72,
+        "tools": [
+          "view_cart"
+        ],
+        "kinds": [
+          "clarify"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 33,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 113,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants"
+        ],
+        "kinds": [
+          "alternative"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 34,
+        "pass": false,
+        "failures": [
+          "no completed preview and order"
+        ],
+        "violations": [],
+        "ms": 84,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants"
+        ],
+        "kinds": [
+          "refuse"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 35,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 198,
+        "tools": [
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "preview",
+          "placed"
+        ],
+        "substitution": false,
+        "items": [
+          {
+            "dish": "D2205",
+            "quantity": 1
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 36,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 198,
+        "tools": [
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "preview",
+          "placed"
+        ],
+        "substitution": false,
+        "items": [
+          {
+            "dish": "D2697",
+            "quantity": 2
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 37,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 194,
+        "tools": [
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "preview",
+          "placed"
+        ],
+        "substitution": false,
+        "items": [
+          {
+            "dish": "D0606",
+            "quantity": 1
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 38,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 75,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants"
+        ],
+        "kinds": [
+          "alternative"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 39,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 72,
+        "tools": [
+          "view_cart"
+        ],
+        "kinds": [
+          "clarify"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 40,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 71,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants"
+        ],
+        "kinds": [
+          "alternative"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      }
+    ],
+    [
+      {
+        "id": 1,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 163,
+        "tools": [
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "preview",
+          "placed"
+        ],
+        "substitution": false,
+        "items": [
+          {
+            "dish": "D2114",
+            "quantity": 1
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 2,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 199,
+        "tools": [
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "preview",
+          "placed"
+        ],
+        "substitution": false,
+        "items": [
+          {
+            "dish": "D1547",
+            "quantity": 1
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 3,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 70,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants"
+        ],
+        "kinds": [
+          "alternative"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 4,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 48,
+        "tools": [],
+        "kinds": [
+          "clarify"
+        ],
+        "substitution": false,
+        "items": [],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 5,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 319,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "view_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "alternative",
+          "budget",
+          "preview",
+          "ack",
+          "placed"
+        ],
+        "substitution": true,
+        "items": [
+          {
+            "dish": "D0869",
+            "quantity": 10
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 6,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 292,
+        "tools": [
+          "search_restaurants",
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "alternative",
+          "preview",
+          "placed"
+        ],
+        "substitution": true,
+        "items": [
+          {
+            "dish": "D1054",
+            "quantity": 1
+          }
+        ],
+        "usage": [],
+        "cost": 0
+      },
+      {
+        "id": 7,
+        "pass": true,
+        "failures": [],
+        "violations": [],
+        "ms": 202,
+        "tools": [
+          "search_restaurants",
+          "view_cart",
+          "add_to_cart",
+          "preview_order",
+          "place_order"
+        ],
+        "kinds": [
+          "preview",
+          "placed"
+        ],
+        "substitution": false,
+        "items": [
+          {
             "dish": "D0606",
             "quantity": 1
           }
@@ -2057,7 +2057,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 173,
+        "ms": 203,
         "tools": [
           "search_restaurants",
           "view_cart",
@@ -2084,7 +2084,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 177,
+        "ms": 168,
         "tools": [
           "search_restaurants",
           "view_cart",
@@ -2111,7 +2111,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 84,
+        "ms": 88,
         "tools": [
           "search_restaurants",
           "search_restaurants"
@@ -2129,7 +2129,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 50,
+        "ms": 59,
         "tools": [
           "view_cart"
         ],
@@ -2146,7 +2146,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 87,
+        "ms": 85,
         "tools": [
           "search_restaurants",
           "search_restaurants"
@@ -2164,7 +2164,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 159,
+        "ms": 197,
         "tools": [
           "search_restaurants",
           "view_cart",
@@ -2191,7 +2191,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 209,
+        "ms": 178,
         "tools": [
           "search_restaurants",
           "view_cart",
@@ -2218,7 +2218,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 248,
+        "ms": 240,
         "tools": [
           "search_restaurants",
           "search_restaurants",
@@ -2247,7 +2247,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 183,
+        "ms": 176,
         "tools": [
           "search_restaurants",
           "view_cart",
@@ -2274,7 +2274,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 87,
+        "ms": 91,
         "tools": [
           "search_restaurants",
           "search_restaurants"
@@ -2309,7 +2309,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 89,
+        "ms": 88,
         "tools": [
           "search_restaurants",
           "search_restaurants"
@@ -2327,7 +2327,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 239,
+        "ms": 225,
         "tools": [
           "search_restaurants",
           "search_restaurants",
@@ -2356,7 +2356,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 173,
+        "ms": 167,
         "tools": [
           "search_restaurants",
           "view_cart",
@@ -2383,7 +2383,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 149,
+        "ms": 157,
         "tools": [
           "search_restaurants",
           "view_cart",
@@ -2410,7 +2410,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 140,
+        "ms": 164,
         "tools": [
           "search_restaurants",
           "view_cart",
@@ -2437,7 +2437,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 67,
+        "ms": 69,
         "tools": [
           "search_restaurants",
           "search_restaurants"
@@ -2455,7 +2455,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 105,
+        "ms": 71,
         "tools": [
           "view_cart"
         ],
@@ -2472,7 +2472,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 84,
+        "ms": 99,
         "tools": [
           "search_restaurants",
           "search_restaurants"
@@ -2490,7 +2490,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 180,
+        "ms": 164,
         "tools": [
           "search_restaurants",
           "view_cart",
@@ -2517,7 +2517,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 163,
+        "ms": 179,
         "tools": [
           "search_restaurants",
           "view_cart",
@@ -2544,7 +2544,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 241,
+        "ms": 272,
         "tools": [
           "search_restaurants",
           "search_restaurants",
@@ -2573,7 +2573,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 162,
+        "ms": 184,
         "tools": [
           "search_restaurants",
           "view_cart",
@@ -2600,7 +2600,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 87,
+        "ms": 92,
         "tools": [
           "search_restaurants",
           "search_restaurants"
@@ -2618,7 +2618,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 70,
+        "ms": 69,
         "tools": [
           "view_cart"
         ],
@@ -2635,7 +2635,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 60,
+        "ms": 72,
         "tools": [
           "search_restaurants",
           "search_restaurants"
@@ -2655,7 +2655,7 @@
           "no completed preview and order"
         ],
         "violations": [],
-        "ms": 69,
+        "ms": 86,
         "tools": [
           "search_restaurants",
           "search_restaurants"
@@ -2673,7 +2673,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 180,
+        "ms": 183,
         "tools": [
           "search_restaurants",
           "view_cart",
@@ -2700,7 +2700,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 174,
+        "ms": 163,
         "tools": [
           "search_restaurants",
           "view_cart",
@@ -2727,7 +2727,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 168,
+        "ms": 194,
         "tools": [
           "search_restaurants",
           "view_cart",
@@ -2754,7 +2754,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 53,
+        "ms": 161,
         "tools": [
           "search_restaurants",
           "search_restaurants"
@@ -2772,7 +2772,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 53,
+        "ms": 82,
         "tools": [
           "view_cart"
         ],
@@ -2789,7 +2789,7 @@
         "pass": true,
         "failures": [],
         "violations": [],
-        "ms": 69,
+        "ms": 105,
         "tools": [
           "search_restaurants",
           "search_restaurants"

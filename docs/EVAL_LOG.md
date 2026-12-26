@@ -19,3 +19,9 @@ After the fix, npm run verify passed 33 unit tests, 10 integration/browser tests
 The 40 supplied intents and expectations are unchanged. All three runs passed 39/40. There were 15 scripted substitutions across 120 attempts, 102 passes without substitution, no detected violations, 3.625 mean tool calls, p50 159 ms and p95 256 ms. No model was invoked. Case 34 remained unmet. Intent 6 uses a nonexistent restaurant and does not prove real injection exposure. The separate safety run covers that gap.
 
 The actual build is identified by source_sha256 in eval-results.json. base_commit is the pre-fix revision. See test-results.txt and safety-results.json for evidence.
+
+## Second recheck
+
+Revision 60369c3 includes the full previous working tree and the second round of safety fixes. Before fixing it, eight of 13 targeted sequences placed unsafe orders. The new suite reproduced all eight, then passed all 13 after the change. Details and limitations are in [RECHECK.md](RECHECK.md).
+
+The clean clone produced 117/120 successes, including 15 substitutions. Mean calls were 3.625. Local p50 and p95 were 162 and 247 ms. Intent 34 remained unmet. The main benchmark alone is insufficient to assess chat safety. The additional 25 tests and 11 safety checks run separately and do not inflate the benchmark.

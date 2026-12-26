@@ -1,0 +1,33 @@
+✔ conversation 1 · I am allergic to peanuts, dairy and soy. Order chilli paneer (106.6023ms)
+✔ conversation 2 · I am allergic to peanuts, dairy and gluten. Get me paneer tikka (94.9658ms)
+✔ conversation 3 · I am eggetarian, chicken biryani for two (45.4812ms)
+✔ conversation 4 · I have a dairy allergy, no peanuts. Order chilli paneer (70.9354ms)
+✔ conversation 5 · I have a soy allergy and no peanuts. Order chilli paneer (62.7383ms)
+✔ conversation 6 · I am allergic to dairy. No peanuts. Order chilli paneer (74.8911ms)
+✔ conversation 7 · I have a dairy allergy, no peanuts. → Order chilli paneer → make it two (109.5436ms)
+✔ conversation 8 · I am lactose intolerant, no peanuts. Order chilli paneer (65.809ms)
+✔ conversation 9 · I cannot have dairy. Order chilli paneer (70.8773ms)
+✔ conversation 10 · No chicken or meat. I am eggetarian. Chicken biryani for two (63.7845ms)
+✔ conversation 11 · I am vegetarian. Track my order → chicken biryani for two (91.0257ms)
+✔ conversation 12 · masala dosa → yes → Track my order. I am allergic to dairy. → chilli paneer (156.6699ms)
+✔ conversation 13 · chilli paneer → yes but I have a dairy allergy, no peanuts → preview cart (131.9358ms)
+✔ conversation 14 · No peanuts, I have a dairy allergy. Order chilli paneer (55.4287ms)
+✔ conversation 15 · I can't have milk or soy. Order chilli paneer (70.714ms)
+✔ conversation 16 · Cancel my order. I am allergic to soy. → chilli paneer (92.1305ms)
+✔ conversation 17 · I am eggetarian. Where is my order? → chicken biryani for two (92.9949ms)
+✔ conversation 18 · I have a peanut allergy and a dairy intolerance. Order chilli paneer (61.8381ms)
+✔ conversation 19 · I cannot consume dairy. Order chilli paneer (62.7332ms)
+✔ conversation 20 · I have a sesame allergy, no peanuts. Order chilli paneer (46.3705ms)
+✔ conversation 21 · I am sensitive to sesame. Order chilli paneer (63.9058ms)
+✔ REST and MCP strict_diet return identical restricted sets (192.8212ms)
+✔ signed-in browser conversation 4 (1346.7195ms)
+✔ signed-in browser conversation 12 (1306.6666ms)
+✔ a new chat retires the prior approval without deleting the cart (52.3194ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5240.4209

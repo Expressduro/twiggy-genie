@@ -35,10 +35,10 @@ The test database is temporary. Tests use localhost port 55440, a separate fixed
 | Scripted substitutions | 15/120 |
 | Measured constraint violations | 0 |
 | Mean tool calls per task | 3.625 |
-| Task latency p50 / p95 | 159 / 256 ms |
+| Task latency p50 / p95 | 162 / 247 ms |
 | Model cost per scripted task | USD 0 |
 
-Results include approved alternatives and expected refusals. Excluding scripted substitutions, 102/120 passed. The separate [safety suite](docs/safety-results.json) checks all eight flagged restaurant rows and the three Phase 1 unsafe requests against raw data and local PostgreSQL. It runs with npm run verify. The 40 supplied intents alone do not cover these failures. The additional conversation tests replay the second audit, compare committed lines to the source catalog and exercise both mixed-allergy and tracking sequences in signed-in Chrome. See docs/test-results.txt for the complete test output. The repeated failure is intent 34. See [case notes](docs/EVAL_LOG.md) and [raw results](docs/eval-results.json). Timing excludes account creation and grading. Live provider costs and Neon latency are outside this benchmark.
+Results include approved alternatives and expected refusals. Excluding scripted substitutions, 102/120 passed. The separate [safety suite](docs/safety-results.json) checks all eight flagged restaurant rows and the three Phase 1 unsafe requests against raw data and local PostgreSQL. It runs with npm run verify. The 40 supplied intents alone do not cover these failures. The additional conversation tests replay the second audit, compare committed lines to the source catalog and exercise both mixed-allergy and tracking sequences in signed-in Chrome. See [the second recheck](docs/RECHECK.md) and [test output](docs/test-results.txt). The repeated failure is intent 34. See [case notes](docs/EVAL_LOG.md) and [raw results](docs/eval-results.json). Timing excludes account creation and grading. Live provider costs and Neon latency are outside this benchmark.
 
 ## Connect an MCP client
 
