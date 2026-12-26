@@ -25,28 +25,43 @@ function run(...args) {
   const r = spawnSync(process.execPath, ["--import", "tsx", ...args], options);
   if (r.status !== 0) throw Error(args.join(" ") + " failed");
 }
-run("--test", "agent.test.ts", "commerce.test.ts");
+run("--test", "agent.test.ts", "commerce.test.ts", "restrictions.test.ts");
 run("seed.ts");
-const server = spawn(
-  process.execPath,
-  ["--import", "tsx", "server.ts"],
-  options,
-);
-try {
-  for (let attempt = 0; ; attempt++) {
-    await pause(250);
-    if (server.exitCode !== null || attempt > 60)
-      throw Error("Test server did not start");
-    if (
-      await fetch(env.BASE_URL + "/health").then(
-        (r) => r.ok,
-        () => false,
+function runServer(clock, port, checks) {
+  env.PORT = String(port);
+  env.BASE_URL = "http://127.0.0.1:" + port;
+  env.TEST_CLOCK = clock;
+  return start(checks);
+}
+async function start(checks) {
+  const server = spawn(
+    process.execPath,
+    ["--import", "tsx", "server.ts"],
+    options,
+  );
+  try {
+    for (let attempt = 0; ; attempt++) {
+      await pause(250);
+      if (server.exitCode !== null || attempt > 60)
+        throw Error("Test server did not start");
+      if (
+        await fetch(env.BASE_URL + "/health").then(
+          (r) => r.ok,
+          () => false,
+        )
       )
-    )
-      break;
+        break;
+    }
+    checks();
+  } finally {
+    server.kill();
   }
+}
+await runServer("2026-12-25T14:30:00Z", port + 1, () => {
+  run("safety-eval.ts");
+  run("--test", "conversation.test.ts");
+});
+await runServer("2026-12-25T08:30:00Z", port, () => {
   run("--test", "integration.test.ts", "browser.test.ts");
   run("eval.ts");
-} finally {
-  server.kill();
-}
+});

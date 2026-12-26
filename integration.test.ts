@@ -90,7 +90,7 @@ test("MCP schema snapshot, typed results, ownership and complete order lifecycle
   // Includes static tool prose, input and output schema, and all annotations.
   assert.equal(
     createHash("sha256").update(JSON.stringify(tools)).digest("hex"),
-    "cd6850dc98ba8e7a6c6fb4da2036dbf5d8ab98b902cb03b084469abd15a2caa7",
+    "8c3dd0433d5192586bf83ade90704ef3dae263435841382476831cbe59b059c2",
   );
   async function call(
     client: typeof alice,

@@ -435,7 +435,7 @@ app.get("/api/restaurants", async (req, res) => {
           : v
       : key === "exclude_allergens"
         ? String(v).split(",")
-        : ["query", "city", "cuisine"].includes(key)
+        : ["query", "city", "cuisine", "strict_diet"].includes(key)
           ? v
           : Number(v);
   }
@@ -518,12 +518,24 @@ app.use("/api/chat", (_req, res, next) => {
 app.get("/api/chat", async (_req, res) => {
   res.json({ messages: (await account(res.locals.uid)).chat.messages ?? [] });
 });
+// These are fixed SQL expressions, never interpolated client input.
+function retirePreviewSql(
+  id: "$6" | "chat #>> '{session,pending,preview,confirmation_id}'",
+) {
+  return `(CASE WHEN (${id})::text IS NULL THEN state ELSE
+        jsonb_set(state,'{confirmations}',coalesce((
+         SELECT jsonb_agg(item ORDER BY seq)
+         FROM jsonb_array_elements(state->'confirmations') WITH ORDINALITY AS approvals(item,seq)
+         WHERE item->>'id' IS DISTINCT FROM (${id}) OR item->>'used_at' IS NOT NULL
+        ),'[]'::jsonb)) END)`;
+}
 app.delete("/api/chat", async (_req, res) => {
   if (inFlightChats.has(res.locals.uid))
     throw fail("BUSY", "A chat message is still processing.", 409);
-  await pool.query("UPDATE twiggy.accounts SET chat='{}' WHERE id=$1", [
-    res.locals.uid,
-  ]);
+  await pool.query(
+    `UPDATE twiggy.accounts SET chat='{}',state=${retirePreviewSql("chat #>> '{session,pending,preview,confirmation_id}'")} WHERE id=$1`,
+    [res.locals.uid],
+  );
   res.json({ ok: true });
 });
 let activeSessionChats = 0;
@@ -629,9 +641,19 @@ app.post("/api/chat", limiter(test ? 1000 : 24, true), async (req, res) => {
       requests: llmUsage.requests,
       tokens: llmUsage.tokens,
     };
+    // Retire only the abandoned Genie approval in the same conditional save.
+    // Keep consumed receipts and the current high-value second approval.
+    const priorId = pending?.preview?.confirmation_id;
+    const retire =
+      priorId && priorId !== chat.session?.pending?.preview?.confirmation_id
+        ? priorId
+        : null;
     const saved = await pool.query(
-      "UPDATE twiggy.accounts SET chat=$2, state=state||jsonb_build_object('llm_usage',$5::jsonb) WHERE id=$1 AND chat=$3::jsonb AND state->'profile'=$4::jsonb",
-      [uid, chat, before, state.profile, persistedUsage],
+      `UPDATE twiggy.accounts SET chat=$2, state=
+       ${retirePreviewSql("$6")}
+       ||jsonb_build_object('llm_usage',$5::jsonb)
+       WHERE id=$1 AND chat=$3::jsonb AND state->'profile'=$4::jsonb`,
+      [uid, chat, before, state.profile, persistedUsage, retire],
     );
     if (!saved.rowCount)
       throw fail(

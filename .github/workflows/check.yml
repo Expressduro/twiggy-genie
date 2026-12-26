@@ -22,7 +22,7 @@ jobs:
       - run: npm ci
       - name: Secret scan
         run: |
-          if git grep -nE '(gsk_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{35}|sk-or-v1-[0-9a-f]{40,}|postgres(ql)?://[^/\s]+:[^@\s]+@[^/\s]+neon\.tech)' -- ':!*.lock' ':!package-lock.json'; then
+          if git grep -lE '(gsk_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{35}|sk-or-v1-[0-9a-f]{40,}|postgres(ql)?://[^/\s]+:[^@\s]+@[^/\s]+neon\.tech)' -- ':!*.lock' ':!package-lock.json'; then
             echo "Potential secret committed!"
             exit 1
           fi
@@ -34,4 +34,6 @@ jobs:
         if: always()
         with:
           name: evaluation
-          path: docs/eval-results.json
+          path: |
+            docs/eval-results.json
+            docs/safety-results.json

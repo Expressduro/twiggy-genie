@@ -2,50 +2,69 @@
 > genie@1.0.0 verify
 > node verify.mjs
 
-✔ a bare yes requires a previous preview and only works once (5.1216ms)
-✔ approval with edits creates a fresh preview without placing (1.3071ms)
-✔ high-value threshold and separate acknowledgment (0.8299ms)
-✔ negation and injected instructions invalidate pending preview (0.7009ms)
-✔ chat exclusions survive edits and unsafe changes stop preview (4.0975ms)
-✔ real commerce: quantities distinct from budget, swap to milder, place, track and cancel (13.0864ms)
-✔ unknown allergy and unsupported restrictions block checkout across turns (1.8774ms)
-✔ new restrictions override pending approval (1.2224ms)
-✔ provider is limited to typed search, failure and injected action leave cart intact (23.4344ms)
-✔ policy cross product & incomplete metadata (56.7954ms)
-✔ hours use IST, exclusive closing and override; distance in km (0.4649ms)
-✔ search, menu, data minimization, filtering and injection handling (6.1497ms)
-✔ cart version, budget override, separate acknowledgment and lifecycle (5.2432ms)
-✔ stale, foreign, expired and modified data shut down placement (0.941ms)
-✔ closing between preview and place (0.3953ms)
-✔ ₹2,000 inclusive threshold, explicit over-budget consent and no integer rollover (1.1605ms)
-✔ cart isolation, replacement, allergy tightening and multi-item ETA (0.3697ms)
-✔ menu policy and order policy stay consistent if dietary rules or restaurant state change (0.3198ms)
-✔ flagged description and malicious labels cannot reach tool results (0.9701ms)
-ℹ tests 19
+✔ a bare yes requires a previous preview and only works once (4.2618ms)
+✔ approval with edits creates a fresh preview without placing (4.3505ms)
+✔ high-value threshold and separate acknowledgment (3.0725ms)
+✔ negation and injected instructions invalidate pending preview (0.5614ms)
+✔ chat exclusions survive edits and unsafe changes stop preview (2.7644ms)
+✔ real commerce: quantities distinct from budget, swap to milder, place, track and cancel (10.0477ms)
+✔ unknown allergy and unsupported restrictions block checkout across turns (3.3878ms)
+✔ new restrictions override pending approval (1.515ms)
+✔ provider is limited to typed search, failure and injected action leave cart intact (21.8195ms)
+✔ natural avoidance clauses, compound unsupported allergens, mild spice and Hinglish edits (10.0421ms)
+✔ policy cross product & incomplete metadata (49.5306ms)
+✔ hours use IST, exclusive closing and override; distance in km (0.296ms)
+✔ search, menu, data minimization, filtering and injection handling (6.1599ms)
+✔ cart version, budget override, separate acknowledgment and lifecycle (5.1794ms)
+✔ stale, foreign, expired and modified data shut down placement (0.9778ms)
+✔ closing between preview and place (0.327ms)
+✔ ₹2,000 inclusive threshold, explicit over-budget consent and no integer rollover (0.9037ms)
+✔ cart isolation, replacement, allergy tightening and multi-item ETA (0.2889ms)
+✔ menu policy and order policy stay consistent if dietary rules or restaurant state change (0.2434ms)
+✔ flagged description and malicious labels cannot reach tool results (0.8517ms)
+✔ un-normalized egg alias on veg dish fails closed, profile normalizes casing (0.1975ms)
+✔ group order enforces owner and guest restrictions and time/weather hint is non-overriding (1.8129ms)
+✔ I am allergic to peanuts, dairy and soy. Order chilli paneer (20.8242ms)
+✔ I am allergic to peanuts, dairy and gluten. Get me paneer tikka (5.9297ms)
+✔ I am eggetarian, chicken biryani for two (6.8817ms)
+✔ an absent swap target cannot change quantity, version or spice preferences (8.8532ms)
+✔ a unique paneer target can still be swapped and compound approval cannot place (2.4941ms)
+✔ coordinated exclusions persist after an edit and unknown list members stop checkout (9.3568ms)
+✔ eggetarian survives edits and never loosens vegetarian (5.0414ms)
+✔ ambiguous paneer references leave both lines untouched (0.5002ms)
+✔ allergy cues after a dish and across clauses are never discarded (3.8976ms)
+✔ a pre-upgrade preview cannot be approved after the policy change (1.0011ms)
+✔ strict diet persists on the cart across tool calls and tightens an existing preview (1.9718ms)
+ℹ tests 33
 ℹ suites 0
-ℹ pass 19
+ℹ pass 33
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 1041.5715
+ℹ duration_ms 842.3233
 [ { count: '3120' } ]
-Twiggy listening on http://127.0.0.1:4182
-✔ desktop signup, discovery, direct edits, streamed chat approval, order history, token management and mobile login (3625.4432ms)
-✔ authentication, invalid profiles and origin rejection (139.655ms)
-✔ MCP schema snapshot, typed results, ownership and complete order lifecycle (632.7747ms)
-✔ REST ownership, stale confirmation, 20 simultaneous placements commit once (307.5887ms)
-✔ session-only token issuance, revocation and policy-edit boundary (177.9424ms)
-✔ SSE is authenticated, contains no personal data, and rate limits reconnects (98.8451ms)
-✔ protected browser responses and JSON input limits (119.2244ms)
-ℹ tests 7
+Twiggy listening on http://127.0.0.1:4277
+Safety checks: 11 passed, zero orders
+Twiggy listening on http://127.0.0.1:4276
+✔ desktop signup, discovery, direct edits, streamed chat approval, order history, token management and mobile login (2643.1412ms)
+✔ a paneer swap must not mutate a dosa cart or leave an approval pending (1277.1667ms)
+✔ authentication, invalid profiles and origin rejection (145.2769ms)
+✔ MCP schema snapshot, typed results, ownership and complete order lifecycle (624.6484ms)
+✔ REST ownership, stale confirmation, 20 simultaneous placements commit once (368.1518ms)
+✔ session-only token issuance, revocation and policy-edit boundary (162.4355ms)
+✔ SSE is authenticated, contains no personal data, and rate limits reconnects (105.5022ms)
+✔ protected browser responses and JSON input limits (98.5508ms)
+✔ group order share link enforces combined restrictions and owner-only confirmation (149.9895ms)
+✔ eval token edge cases and health caching (24.6933ms)
+ℹ tests 10
 ℹ suites 0
-ℹ pass 7
+ℹ pass 10
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 4249.4427
+ℹ duration_ms 4453.4184
 Unmet 34 [ 'no completed preview and order' ] []
 Run 1 39 / 40
 Unmet 34 [ 'no completed preview and order' ] []
@@ -58,9 +77,10 @@ Run 3 39 / 40
   success: 0.975,
   pass3: 0.975,
   accepted_substitutions: 15,
+  passed_without_substitution: 102,
   violations: 0,
   average_calls: 3.625,
-  p50_ms: 151,
-  p95_ms: 248,
+  p50_ms: 159,
+  p95_ms: 256,
   cost_usd_per_task: 0
 }

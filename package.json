@@ -6,7 +6,7 @@
     "start": "node --env-file-if-exists=.env --import tsx server.ts",
     "seed": "node --env-file-if-exists=.env --import tsx seed.ts",
     "dev": "npm run seed && npm start",
-    "test": "node --import tsx --test commerce.test.ts agent.test.ts",
+    "test": "node --import tsx --test commerce.test.ts agent.test.ts restrictions.test.ts",
     "integration": "node --env-file-if-exists=.env.test --import tsx --test integration.test.ts browser.test.ts",
     "eval": "node --import tsx eval.ts",
     "typecheck": "tsc --noEmit",

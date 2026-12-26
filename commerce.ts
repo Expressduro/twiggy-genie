@@ -209,6 +209,7 @@ export const schemas: Record<string, z.ZodObject> = {
     max_eta_minutes: z.int().positive().optional(),
     spice_level: spice.optional(),
     exclude_allergens: excludes,
+    strict_diet: z.enum(["veg", "jain", "eggetarian", "nonveg"]).optional(),
     open_now: z.boolean().optional(),
     limit: z.int().min(1).max(50).optional(),
     offset: z.int().nonnegative().optional(),
@@ -217,6 +218,7 @@ export const schemas: Record<string, z.ZodObject> = {
     restaurant_id: restaurantId,
     include_blocked: z.boolean().optional(),
     exclude_allergens: excludes,
+    strict_diet: z.enum(["veg", "jain", "eggetarian", "nonveg"]).optional(),
   }),
   view_cart: z.strictObject({}),
   add_to_cart: z.strictObject({
@@ -225,11 +227,13 @@ export const schemas: Record<string, z.ZodObject> = {
     mode: z.enum(["add", "set"]).optional(),
     replace_cart: z.boolean().optional(),
     exclude_allergens: excludes,
+    strict_diet: z.enum(["veg", "jain", "eggetarian", "nonveg"]).optional(),
   }),
   preview_order: z.strictObject({
     accept_over_budget: z.boolean().optional(),
     budget: money.optional(),
     exclude_allergens: excludes,
+    strict_diet: z.enum(["veg", "jain", "eggetarian", "nonveg"]).optional(),
   }),
   place_order: z.strictObject({
     confirmation_id: orderId,
@@ -603,6 +607,8 @@ function edit(c: Cart, p: Profile, a: any, now: number) {
   const next = a.replace_cart
     ? empty(c.version + 1)
     : { ...c, version: c.version + 1 };
+  if (a.strict_diet)
+    next.strict_diet = stricterDiet(next.strict_diet ?? p.diet, a.strict_diet);
   const current = next.items.find((i) => i.dish_id === d.id);
   if (!a.quantity && (a.mode !== "set" || !current))
     fail(
@@ -741,9 +747,13 @@ export function execute(
     c: Cart = user.cart ?? empty();
   switch (tool) {
     case "search_restaurants":
-      return search(p, a, now);
+      return search(
+        { ...p, diet: stricterDiet(p.diet, a.strict_diet) },
+        a,
+        now,
+      );
     case "get_menu":
-      return menu(p, a, now);
+      return menu({ ...p, diet: stricterDiet(p.diet, a.strict_diet) }, a, now);
     case "view_cart":
       return summarize(c, p, now);
     case "add_to_cart": {
@@ -760,6 +770,11 @@ export function execute(
         );
       const previewCart = {
         ...c,
+        ...(a.strict_diet
+          ? {
+              strict_diet: stricterDiet(c.strict_diet ?? p.diet, a.strict_diet),
+            }
+          : {}),
         exclude_allergens: unique([
           ...c.exclude_allergens,
           ...(a.exclude_allergens ?? []),

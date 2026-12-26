@@ -100,3 +100,69 @@ test(
     }
   },
 );
+
+test("a paneer swap must not mutate a dosa cart or leave an approval pending", async () => {
+  const browser = await launch();
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 1440, height: 900 },
+    });
+    const signup = await page.request.post(url + "/api/signup", {
+      data: {
+        email: randomUUID() + "@example.org",
+        password: randomUUID(),
+        name: "Tester",
+        city: "Bengaluru",
+        diet: "veg",
+        allergens: ["peanut"],
+        budget: 5000,
+        address: "Lake Road",
+      },
+    });
+    assert.ok(signup.ok());
+    await page.goto(url);
+    const say = async (text: string) => {
+      const input = page.getByLabel("Message Genie");
+      await input.fill(text);
+      const done = page.waitForResponse(
+        (r) => r.url() === url + "/api/chat" && r.request().method() === "POST",
+      );
+      await button(page, "Send message").click();
+      const response = await done;
+      assert.equal(response.status(), 200);
+      const reply = JSON.parse(
+        (await response.text()).trim().split("\n").at(-1)!,
+      ).final;
+      await page
+        .locator(".reply .message")
+        .last()
+        .filter({ hasText: reply.text })
+        .waitFor();
+      return reply;
+    };
+    await say(
+      "something spicy under ₹300 in 30 minutes, no peanuts, vegetarian",
+    );
+    await say("make it two");
+    const cart = async () =>
+      await (await page.request.get(url + "/api/cart")).json();
+    const first = await cart();
+    assert.match(first.items[0].name, /dosa/i);
+    assert.equal(first.items[0].quantity, 2);
+    const r = await say("swap the paneer for something less spicy");
+    assert.equal(r.kind, "clarify");
+    assert.deepEqual(
+      r.trace.map((x: any) => x.tool),
+      ["view_cart"],
+    );
+    assert.deepEqual(await cart(), first);
+    assert.match(await page.locator("aside").innerText(), /dosa/i);
+    await say("yes");
+    assert.deepEqual(
+      (await (await page.request.get(url + "/api/orders")).json()).orders,
+      [],
+    );
+  } finally {
+    await browser.close();
+  }
+});

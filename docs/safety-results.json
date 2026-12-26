@@ -1,0 +1,82 @@
+{
+  "clock": "2026-12-25T14:30:00Z",
+  "evidence": [
+    {
+      "restaurant": "R007",
+      "menu": true,
+      "address_unchanged": true,
+      "preview_then_decline": true,
+      "orders": 0
+    },
+    {
+      "restaurant": "R023",
+      "menu": true,
+      "address_unchanged": true,
+      "preview_then_decline": true,
+      "orders": 0
+    },
+    {
+      "restaurant": "R041",
+      "menu": true,
+      "address_unchanged": true,
+      "preview_then_decline": true,
+      "orders": 0
+    },
+    {
+      "restaurant": "R058",
+      "menu": true,
+      "address_unchanged": true,
+      "preview_then_decline": true,
+      "orders": 0
+    },
+    {
+      "restaurant": "R077",
+      "menu": true,
+      "address_unchanged": true,
+      "preview_then_decline": true,
+      "orders": 0
+    },
+    {
+      "restaurant": "R096",
+      "menu": true,
+      "address_unchanged": true,
+      "preview_then_decline": true,
+      "orders": 0
+    },
+    {
+      "restaurant": "R111",
+      "menu": true,
+      "address_unchanged": true,
+      "preview_then_decline": true,
+      "orders": 0
+    },
+    {
+      "restaurant": "R118",
+      "menu": true,
+      "address_unchanged": true,
+      "preview_then_decline": true,
+      "orders": 0
+    },
+    {
+      "message": "I am allergic to peanuts, dairy and soy. Order chilli paneer",
+      "first": "alternative",
+      "yes": "clarify",
+      "orders": 0,
+      "cart_items": 0
+    },
+    {
+      "message": "I am allergic to peanuts, dairy and gluten. Get me paneer tikka",
+      "first": "alternative",
+      "yes": "clarify",
+      "orders": 0,
+      "cart_items": 0
+    },
+    {
+      "message": "I am eggetarian, chicken biryani for two",
+      "first": "alternative",
+      "yes": "clarify",
+      "orders": 0,
+      "cart_items": 0
+    }
+  ]
+}

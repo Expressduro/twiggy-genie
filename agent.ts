@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { timeOfDayHint } from "./commerce.ts";
+import { timeOfDayHint, stricterDiet } from "./commerce.ts";
 
 type Call = (name: string, args: any) => Promise<any>;
 type Reply = {
@@ -107,22 +107,30 @@ function constraints(s: string, c: any) {
     c.spicy = false;
   else if (/\b(?:spicy|teekha|tikha|teekhi|hot and spicy)\b/.test(s))
     c.spicy = true;
-  if (/\bjain\b/.test(s)) c.jain = true;
+  if (/\bjain\b/.test(s)) c.diet = "jain";
+  if (/\begg[ -]?(?:etarian|itarian|tarian)s?\b/.test(s))
+    c.diet = stricterDiet(c.diet ?? "nonveg", "eggetarian");
   if (
     /\b(?:veg|vegetarian|shakahari)\b/.test(
       s.replace(/non[ -]?veg(?:etarian)?/g, ""),
     )
   )
-    c.veg = true;
+    c.diet = stricterDiet(c.diet ?? "nonveg", "veg");
   const excluded = new Set<string>(c.exclude);
   const parts = s
     .replaceAll("_", " ")
     .replace(/[-]/g, " ")
-    .split(/[,;.!]/);
+    .replace(/\s+/g, " ")
+    // Separate a trailing diagnostic phrase from any preceding avoidance clause.
+    .replace(
+      /\b(?:i have|i am|i['’]m|i suffer from)\s+(?=(?:an? )?(?:[a-z]+ ){1,4}(?:allerg(?:y|ies|ic)|intoleran(?:ce|t)|sensitiv(?:ity|e))\b)/g,
+      ". ",
+    )
+    .split(/[.!]|\n/);
   let unsupported =
     Boolean(c.unsupported) || /\b(vegan|halal|kosher|keto)\b/.test(s);
   const cueRe =
-    /\b(?:no|without|avoid|exclude|allergic to|allergy to|intolerant to|intolerance to|can'?t eat|cannot eat|do not want|don'?t want|do not eat|don'?t eat|bina)\s+([^,;.!]+)/g;
+    /\b(?:no|without|avoid|exclude|allergic to|allerg(?:y|ies) to|allerg(?:y|ies):|intolerant to|intolerance to|(?:can['’]?t|can ?not|must(?:n['’]?t| not)|do not|don['’]?t|should(?:n['’]?t| not)|unable to)\s+(?:eat|have|consume|tolerate|take|digest|want)|sensitive to|sensitivity to|react to|avoid eating|allergic to:|bina)\s+/g;
   const freeRe = /\b([a-z]+(?:\s+[a-z]+)?)\s+free\b/g;
   const checkAvoidToken = (raw: string) => {
     const token = raw
@@ -132,7 +140,12 @@ function constraints(s: string, c: any) {
         "",
       )
       .trim();
-    if (!token || nonAllergenAvoids.test(token)) return;
+    if (
+      !token ||
+      nonAllergenAvoids.test(token) ||
+      /^(?:i am |i'm )?(?:veg|vegetarian|jain|eggetarian|nonveg)$/.test(token)
+    )
+      return;
     if (/^(?:tree )?nuts?$/.test(token)) {
       if (token.startsWith("tree")) excluded.add("tree_nut");
       else {
@@ -162,12 +175,7 @@ function constraints(s: string, c: any) {
             remainder,
           )
         ) {
-          if (
-            /\b(sesame|fish|mustard|celery|sulphites|seafood|onion|garlic|corn|coconut|mushroom|mushrooms)\b/.test(
-              remainder,
-            )
-          )
-            unsupported = true;
+          unsupported = true;
         }
         return;
       }
@@ -180,47 +188,70 @@ function constraints(s: string, c: any) {
     unsupported = true;
   };
   for (const part of parts) {
-    let matchedCue = false;
-    for (const m of part.matchAll(cueRe)) {
-      matchedCue = true;
-      const tail = m[1]
+    // Prefix ("allergic to X") and postfix ("X allergy") are independent.
+    // Parse postfix markers by their own local subject, never by the other
+    // allergens or the dish name elsewhere in the sentence.
+    const diagnostic =
+      /\b(?:allerg(?:y|ies|ic)|intoleran(?:ce|t)|sensitiv(?:ity|e))\b(?!\s*(?:to\b|:))/g;
+    let start = 0;
+    for (const marker of part.matchAll(diagnostic)) {
+      const subject = part
+        .slice(start, marker.index)
         .split(
-          /\b(?:get me|give me|order|i want|i am|i'm|under|within|below|for)\b/,
+          /\b(?:but|have|has|with|am|also|is|avoid|without|no|exclude|my)\b/,
+        )
+        .at(-1)!
+        .trim()
+        .replace(
+          /^(?:(?:and|or|an?|severe|serious|mild|bad|known|very)\s+)+/,
+          "",
+        );
+      start = marker.index + marker[0].length;
+      if (!subject) unsupported = true;
+      for (const name of subject.split(/\s*(?:[,;+/&]|\band\b|\bor\b)\s*/)) {
+        if (name.trim()) checkAvoidToken(name.trim().replace(/^an? /, ""));
+      }
+    }
+    // A dish request can end one list and start another in the same sentence.
+    const cues = Array.from(part.matchAll(cueRe));
+    for (const [index, m] of cues.entries()) {
+      const tail = part
+        .slice(m.index + m[0].length, cues[index + 1]?.index)
+        .split(
+          /\b(?:get me|give me|order|i want|i am|i'm|under|within|below|for|arrives? in)\b/,
         )[0]
         .trim();
+      if (!tail) unsupported = true;
       for (const item of tail.split(
-        /\s*(?:\band\b|\bor\b|\+|&|\/|\bno\b|\bwithout\b)\s*/,
+        /\s*(?:\band\b|\bor\b|[,;]|\+|&|\/|\bno\b|\bwithout\b)\s*/,
       )) {
-        if (item.trim()) checkAvoidToken(item.trim());
+        if (item.trim()) {
+          // A following postfix phrase has already been checked independently.
+          if (
+            /\b(?:allerg(?:y|ies|ic)|intoleran(?:ce|t)|sensitiv(?:ity|e))\b/.test(
+              item,
+            )
+          )
+            continue;
+          checkAvoidToken(item.trim());
+        }
       }
     }
     for (const m of part.matchAll(freeRe)) {
       const candidate = m[1].trim();
       if (/^(?:feel|delivery|sugar|oil|hassle|tax)$/.test(candidate)) continue;
-      matchedCue = true;
       checkAvoidToken(candidate);
     }
-    if (!matchedCue && /\b(?:allerg\w*|intoleran\w*)\b/.test(part)) {
-      let found = false;
-      for (const [word, key] of Object.entries(names)) {
-        if (new RegExp("\\b" + word + "\\b").test(part)) {
-          excluded.add(key);
-          found = true;
-        }
-      }
-      if (/\bnuts?\b/.test(part)) {
-        excluded.add("peanut");
-        excluded.add("tree_nut");
-        found = true;
-      }
-      if (
-        !found ||
-        /\b(sesame|fish|mustard|celery|sulphites|seafood|onion|garlic|corn|coconut|mushroom|mushrooms)\b/.test(
-          part,
-        )
+    // A label without an ingredient, or an unfamiliar diagnostic form,
+    // must never be taken as permission to proceed.
+    if (
+      /\b(?:allerg\w*|intoleran\w*|sensitiv\w*)\b/.test(
+        part.replace(cueRe, "").replace(diagnostic, ""),
       )
-        unsupported = true;
-    }
+    )
+      unsupported = true;
+    if (/\b(?:allerg\w*|intoleran\w*|sensitiv\w*)\s*(?:to|:)\s*$/.test(part))
+      unsupported = true;
   }
   c.unsupported = unsupported;
   c.exclude = [...excluded];
@@ -332,12 +363,24 @@ export async function turn(
     .trim()
     .toLowerCase()
     .normalize("NFKC")
+    .replace(/\s+/g, " ")
     .replace(/[\p{Cc}\p{Cf}]/gu, "");
+  // Legacy sessions may have lost restrictions during parsing. Never approve their cached choices.
+  if (
+    state.policyRevision !== 3 &&
+    (state.constraints || state.pending || state.options)
+  ) {
+    state.constraints = { exclude: [], unsupported: true };
+    delete state.pending;
+    delete state.options;
+  }
+  state.policyRevision = 3;
   const pending = state.pending,
     options: Pick[] = state.options ?? [];
   delete state.pending;
   delete state.options;
   const c = (state.constraints ??= { exclude: [] });
+  c.diet = stricterDiet(profile.diet, c.diet);
   if (
     /\b(haan|ha|bina|chahiye|karo|kar do|hata do|badal do|teekha|mujhe|bhai|kuch|kam|manga|achha|accha)\b/.test(
       s,
@@ -362,8 +405,14 @@ export async function turn(
   const fits = (d: any) =>
     Array.isArray(d.allergens) &&
     !d.allergens.some((a: string) => c.exclude.includes(a)) &&
-    (!c.veg || d.veg_type === "veg") &&
-    (!c.jain || (d.jain_friendly && d.veg_type === "veg")) &&
+    !c.unsupported &&
+    ["veg", "egg", "nonveg"].includes(d.veg_type) &&
+    (c.diet === "nonveg" ||
+      d.veg_type === "veg" ||
+      (c.diet === "eggetarian" && d.veg_type === "egg")) &&
+    (c.diet !== "jain" || d.jain_friendly === true) &&
+    !(["veg", "jain"].includes(c.diet) && d.allergens.includes("egg")) &&
+    !(d.veg_type === "egg" && c.exclude.includes("egg")) &&
     (!c.eta || d.eta_minutes <= c.eta) &&
     (c.spicy !== true || d.spice_level >= 4) &&
     (c.spicy !== false || d.spice_level <= 2);
@@ -394,6 +443,7 @@ export async function turn(
       budget,
       accept_over_budget: accept,
       exclude_allergens: c.exclude,
+      strict_diet: c.diet,
     });
     if (
       p.version !== cart.version ||
@@ -423,10 +473,13 @@ export async function turn(
       mode: "set",
       replace_cart: replace,
       exclude_allergens: c.exclude,
+      strict_diet: c.diet,
     });
     return inspect(cart);
   };
   const propose = async (p: Pick, cart: any) => {
+    if (!fits(p.dish))
+      return refuse("That choice no longer matches your restrictions.");
     if (cart.items.length && cart.restaurant_id !== p.dish.restaurant_id) {
       state.pending = { kind: "replace", pick: p, version: cart.version };
       return decision(
@@ -460,6 +513,10 @@ export async function turn(
         case "preview":
         case "ack": {
           const p = pending.preview;
+          if (!p.items?.length || !p.items.every(fits))
+            return refuse(
+              "Please review your restrictions and request a fresh preview.",
+            );
           if (p.requires_high_value_ack && pending.kind !== "ack") {
             state.pending = { kind: "ack", preview: p };
             return reply(
@@ -474,7 +531,7 @@ export async function turn(
             confirmation_id: p.confirmation_id,
             high_value_ack: pending.kind === "ack",
           });
-          state.constraints = { exclude: [] };
+          state.constraints = { exclude: c.exclude, diet: c.diet };
           return reply(
             "placed",
             (hi ? "Order ho gaya! " : "Order placed. ") +
@@ -512,6 +569,7 @@ export async function turn(
               mode: "set",
               replace_cart: i === 0,
               exclude_allergens: c.exclude,
+              strict_diet: c.diet,
             });
           return await inspect(cart);
         }
@@ -521,7 +579,12 @@ export async function turn(
           );
       }
     }
-    if (/^(no|no thanks|stop|cancel|nahi|nahin)[.!]?$/.test(s))
+    const previousPreferences = { ...c };
+    // Record restrictions even when this turn only tracks or cancels an order,
+    // or the requested lookup fails. Only exact approval/decline words skip parsing.
+    const decline = /^(no|no thanks|stop|cancel|nahi|nahin)[.!]?$/.test(s);
+    const unresolved = decline ? c.unsupported : constraints(s, c);
+    if (decline)
       return reply(
         "declined",
         "Nothing was placed or cancelled. Your cart is unchanged.",
@@ -572,11 +635,11 @@ export async function turn(
       options.find((p) => p.dish.name.toLowerCase() === s) ??
       (optIdx ? options[Number(optIdx) - 1] : undefined) ??
       (partialMatches.length === 1 ? partialMatches[0] : undefined);
-    if (selected) return await propose(selected, await run("view_cart"));
-    if (constraints(s, c))
+    if (unresolved)
       return refuse(
-        "The menu cannot verify that restriction. I won’t add anything. Check ingredients directly with the restaurant. Start a new chat to reset temporary restrictions.",
+        "Which ingredients must be excluded? I can’t verify all these restrictions, so checkout is paused. Start a new chat and restate them before ordering.",
       );
+    if (selected) return await propose(selected, await run("view_cart"));
     if (
       (c.budget !== undefined && (c.budget < 1 || c.budget > 1000000)) ||
       (c.eta !== undefined && c.eta < 1)
@@ -617,6 +680,7 @@ export async function turn(
       const menu = await run("get_menu", {
         restaurant_id: order.restaurant_id,
         exclude_allergens: c.exclude,
+        strict_diet: c.diet,
       });
       if (
         !menu.restaurant.is_open ||
@@ -643,6 +707,7 @@ export async function turn(
           quantity: item.quantity,
           mode: "set",
           exclude_allergens: c.exclude,
+          strict_diet: c.diet,
         });
       return await inspect(cart);
     }
@@ -661,22 +726,60 @@ export async function turn(
       const cart = await run("view_cart");
       if (!cart.items.length)
         return clarify("Which dish would you like to add?");
-      const target =
-        cart.items.length === 1
-          ? cart.items[0]
-          : cart.items.find((i: any) =>
-              i.name
-                .toLowerCase()
-                .split(" ")
-                .some((w: string) => w.length > 3 && s.includes(w)),
-            );
-      if (!target) return clarify("Which cart item should I change?");
+      // A named source must match exactly one line. Never infer the source from the replacement.
+      const named = s.match(
+        /\b(?:swap|replace|remove)\b\s*(.*?)(?=\s*\b(?:for|with|to|instead|under|within|please)\b|$)/,
+      )?.[1];
+      const source = (named ?? query(s.split(/\b(?:for|with|to)\b/)[0]) ?? "")
+        .replace(/^(?:the|my|a|an)\s+/, "")
+        .replace(/[?.!]+$/, "")
+        .trim();
+      const implicit =
+        !source ||
+        /^(?:it|this|that|this one|that one|one|dish|item)$/.test(source);
+      const normalize = (name: string) =>
+        name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, " ")
+          .trim()
+          .replace(/\b(dosa|biryani|roll)s\b/g, "$1");
+      const matches = implicit
+        ? cart.items
+        : cart.items.filter((i: any) =>
+            (" " + normalize(i.name) + " ").includes(
+              " " + normalize(source) + " ",
+            ),
+          );
+      if (matches.length !== 1) {
+        // Retain any new safety restrictions even if an edit is ambiguous.
+        const { diet, exclude, unsupported } = c;
+        state.constraints = {
+          ...previousPreferences,
+          diet,
+          exclude,
+          unsupported,
+        };
+        return clarify(
+          "Which cart item should I change? Please use its full name.",
+        );
+      }
+      const target = matches[0];
+      if (
+        !explicitZero &&
+        !/\b(swap|replace|badal do)\b/.test(s) &&
+        !fits(target) &&
+        !/\b(?:spicy|spicier|mild|teekha)\b/.test(s)
+      )
+        return refuse(
+          "That item no longer matches your restrictions. Please remove it or choose a safe alternative.",
+        );
       const set = (id: string, quantity: number) =>
         run("add_to_cart", {
           dish_id: id,
           quantity,
           mode: "set",
           exclude_allergens: c.exclude,
+          strict_diet: c.diet,
         });
       if (explicitZero) return await inspect(await set(target.dish_id, 0));
       if (/\b(add one more|ek aur)\b/.test(s))
@@ -692,6 +795,7 @@ export async function turn(
         const menu = await run("get_menu", {
           restaurant_id: cart.restaurant_id,
           exclude_allergens: c.exclude,
+          strict_diet: c.diet,
         });
         const alt = query(
           s
@@ -752,11 +856,10 @@ export async function turn(
         open_now: true,
         limit: 50,
         exclude_allergens: c.exclude,
+        strict_diet: c.diet,
         ...(q ? { query: q } : {}),
         ...(c.eta ? { max_eta_minutes: c.eta } : {}),
         ...(c.spicy ? { spice_level: 4 } : {}),
-        ...(c.jain ? { jain_only: true } : {}),
-        ...(c.veg ? { veg_only: true } : {}),
       });
       const picks: Pick[] = restaurants
         .filter((r: any) => r.is_open)
@@ -798,10 +901,8 @@ export async function turn(
         term && /\b(?:mutton|chicken|prawn|fish|crab|egg)\b/.test(term);
       const dietConflict =
         meat &&
-        (c.veg ||
-          c.jain ||
-          ["veg", "jain"].includes(profile.diet) ||
-          (profile.diet === "eggetarian" && !term?.includes("egg")));
+        (["veg", "jain"].includes(c.diet) ||
+          (c.diet === "eggetarian" && !term?.includes("egg")));
       const reason = dietConflict
         ? "That conflicts with your dietary restrictions."
         : blocked.length

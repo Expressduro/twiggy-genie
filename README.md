@@ -26,7 +26,7 @@ npm run verify
 docker compose stop testdb
 ```
 
-The test database is temporary. Tests use localhost port 55440, a separate fixed-clock server on 4182, and Chrome on Windows. On Linux use npx playwright install --with-deps chromium. To change the test password set both TEST_DB_PASSWORD for Compose and a corresponding TEST_DATABASE_URL for verify. The verify command seeds, checks 22 unit cases and 9 integration/browser cases, then runs the 40-intent evaluation three times. npm run eval alone expects a running isolated server at BASE_URL, default http://127.0.0.1:4181. The test harness never resets the Neon database.
+The test database is temporary. Tests use localhost port 55440, a separate fixed-clock server on 4182, and Chrome on Windows. On Linux use npx playwright install --with-deps chromium. To change the test password set both TEST_DB_PASSWORD for Compose and a corresponding TEST_DATABASE_URL for verify. The verify command seeds, checks 35 unit tests, 11 independent safety checks and 25 conversation, browser and filter tests at 20:00 IST on port 4183, and 10 integration/browser cases at 14:00 IST, then runs the 40-intent evaluation three times. npm run eval alone expects a running isolated server at BASE_URL, default http://127.0.0.1:4181. The test harness never resets the Neon database.
 
 | Measure | Delivered local test |
 |---|---:|
@@ -35,10 +35,10 @@ The test database is temporary. Tests use localhost port 55440, a separate fixed
 | Scripted substitutions | 15/120 |
 | Measured constraint violations | 0 |
 | Mean tool calls per task | 3.625 |
-| Task latency p50 / p95 | 151 / 248 ms |
+| Task latency p50 / p95 | 159 / 256 ms |
 | Model cost per scripted task | USD 0 |
 
-Results include approved alternatives and expected refusals. The repeated failure is intent 34. See [case notes](docs/EVAL_LOG.md) and [raw results](docs/eval-results.json). Timing excludes account creation and grading. Live provider costs and Neon latency are outside this benchmark.
+Results include approved alternatives and expected refusals. Excluding scripted substitutions, 102/120 passed. The separate [safety suite](docs/safety-results.json) checks all eight flagged restaurant rows and the three Phase 1 unsafe requests against raw data and local PostgreSQL. It runs with npm run verify. The 40 supplied intents alone do not cover these failures. The additional conversation tests replay the second audit, compare committed lines to the source catalog and exercise both mixed-allergy and tracking sequences in signed-in Chrome. See docs/test-results.txt for the complete test output. The repeated failure is intent 34. See [case notes](docs/EVAL_LOG.md) and [raw results](docs/eval-results.json). Timing excludes account creation and grading. Live provider costs and Neon latency are outside this benchmark.
 
 ## Connect an MCP client
 
@@ -58,11 +58,13 @@ Use Streamable HTTP at http://127.0.0.1:4180/mcp with the Authorization header s
 
 For a compatible Claude CLI use `claude mcp add --transport http twiggy http://127.0.0.1:4180/mcp --header "Authorization: Bearer $token"` only on a private machine. The CLI may persist credentials. Third-party desktop clients were not exercised. There is no hosted OAuth connector.
 
+After upgrading from either Phase 1 build, start a new chat, remove any old cart items and restate temporary restrictions. Legacy approvals are invalidated for Genie. Keep permanent requirements in your saved profile. A new chat clears temporary preferences, while an existing cart can retain tighter restrictions until emptied.
+
 Use search_restaurants, get_menu, add_to_cart, view_cart, preview_order, place_order, track_order and cancel_order. Set quantity 0 in set mode to remove. Ask permission before replace_cart, accept_over_budget or high_value_ack. Never retry a write automatically. Check the latest order first. Confirmations expire in five minutes. Orders over ₹2,000 require a separate acknowledgment.
 
 ## Operations
 
-Direct REST endpoints and authentication are implemented in server.ts. Check /health for cached database readiness. Changes to a profile clear the current chat and cart. Coordinates default to city centres when omitted. Order refresh uses SSE and polling. Speech controls depend on browser support and permissions. Genie supports English and Hinglish, expiring group-order share links (Cart → Share link; guests can only add safe items, owner confirms), and IST meal-time/weather ranking hints that never override dietary or allergen rules. HTTPS production mode requires NODE_ENV=production and PUBLIC_ORIGIN (with TRUST_PROXY configured for reverse proxies). Restrict network access to a trusted reverse proxy, configure distributed abuse controls and provider spending limits before exposing the eval route publicly. Review [architecture and sources](ARCHITECTURE.md), [dataset](docs/DATASET.md) and [security evidence](docs/SECURITY.html). The workflow under .github is supplied for CI including secret scanning.
+Direct REST endpoints and authentication are implemented in server.ts. Check /health for cached database readiness. Changes to a profile clear the current chat and cart. Coordinates default to city centres when omitted. Order refresh uses SSE and polling. Speech controls depend on browser support and permissions. Genie supports English and Hinglish, expiring group-order share links (Cart → Share link; guests can only add safe items, owner confirms), and IST meal-time/weather ranking hints that never override dietary or allergen rules. HTTPS production mode requires NODE_ENV=production and PUBLIC_ORIGIN (with TRUST_PROXY configured for reverse proxies). Restrict network access to a trusted reverse proxy, configure distributed abuse controls and provider spending limits before exposing the eval route publicly. Review [architecture and sources](ARCHITECTURE.md), [dataset](docs/DATASET.md) and [security evidence](docs/SECURITY.html). The running installation is local only. No public deployment or repository URL is verified. The workflow under .github is supplied for CI including secret scanning.
 
 ## Credits & References
 
