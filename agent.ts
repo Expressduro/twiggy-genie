@@ -109,14 +109,14 @@ export async function turn(
   );
   // Legacy sessions may have lost restrictions during parsing. Never approve their cached choices.
   if (
-    state.policyRevision !== 5 &&
+    state.policyRevision !== 6 &&
     (state.constraints || state.pending || state.options)
   ) {
     state.constraints = { exclude: [], unsupported: true };
     delete state.pending;
     delete state.options;
   }
-  state.policyRevision = 5;
+  state.policyRevision = 6;
   const pending = state.pending,
     options: Pick[] = state.options ?? [];
   delete state.pending;

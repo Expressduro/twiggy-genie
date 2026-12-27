@@ -532,3 +532,24 @@ test("English and Hindi synthesis fix streaming WAV lengths and reject oversized
   }
   await assert.rejects(speak("X".repeat(1501), "en-IN"));
 });
+
+test("a spoken exclusion before the price cannot hide a budget exception", async () => {
+  for (const text of [
+    "मुझे कुछ तीखा शाकाहारी खाना चाहिए, बिना मूंगफली, 300 रुपये से कम में",
+    "mujhe kuch teekha veg chahiye, bina moongfali, under 300",
+  ]) {
+    const f = liveCart();
+    const first = await f.say(text);
+    assert.equal(first.preview?.request_budget, 300);
+    assert.equal(first.preview.budget_exclusive, true);
+    assert.ok(f.state.constraints.exclude.includes("peanut"));
+    const two = await f.say("दो कर दो");
+    assert.equal(two.kind, "budget");
+    assert.match(two.text, /₹300/);
+    assert.match(two.text, /₹1000/);
+    assert.match(two.text, /बजट/);
+    assert.equal((await f.say("थोड़ा कम तीखा")).kind, "budget");
+    assert.equal((await f.say("नहीं")).kind, "declined");
+    assert.equal(f.user.orders?.length ?? 0, 0);
+  }
+});

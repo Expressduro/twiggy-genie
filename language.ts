@@ -223,7 +223,8 @@ const numeral: Record<string, number> = {
 };
 // Bound list recognition to comma- or conjunction-separated words. A preceding
 // quantity, delivery phrase or dietary preference is outside the list.
-const ingredients = String.raw`((?!(?:mein|minutes?|hai|chahiye|vegetarian|jain|veg|rupees|food|bina|spicy|teekha)\b)[a-z]+(?:(?: (?:aur|or|and) |, ?(?:aur |or |and )?)[a-z]+)*)`;
+const ingredient = String.raw`(?!(?:under|below|within|budget|up|at|max|less|more|mein|minutes?|hai|chahiye|vegetarian|jain|veg|rupees|food|bina|spicy|teekha)\b)(?:tree nuts?|[a-z]+)`;
+const ingredients = String.raw`(${ingredient}(?:(?: (?:aur|or|and) |, ?(?:aur |or |and )?)${ingredient})*)`;
 const allergyClause = new RegExp(
   String.raw`\b(?:mujhe |mere ko )?${ingredients} se (?:allergy|problem|allergic)(?: hai)?\b`,
   "g",
@@ -398,8 +399,28 @@ const phrases: [string, string, string][] = [
     "समझ नहीं आया। कार्ट वही है। डिश का नाम बताइए।",
   ],
 ];
+const budgetWords: [string, string, string][] = [
+  ["Cart ₹", "Cart ₹", "कार्ट ₹"],
+  ["Saved budget", "Saved budget", "सेव किया बजट"],
+  ["Request under", "Maanga tha isse kam", "अनुरोध इससे कम"],
+  ["Request up to", "Maanga tha yahan tak", "अनुरोध यहाँ तक"],
+  ["above request", "zyada", "ज़्यादा"],
+  [
+    ". Allow this exception and review the order? You’ll confirm placement separately.",
+    ". Budget badha kar preview dekhein? Order ke liye alag se haan bolna hoga.",
+    "। बजट बढ़ाकर प्रीव्यू देखें? ऑर्डर के लिए अलग से पुष्टि करनी होगी।",
+  ],
+];
 export function localReply(text: string, lang: ReplyLanguage) {
   if (lang === "en-IN") return text;
+  if (
+    text.startsWith("Cart ₹") &&
+    text.endsWith("You’ll confirm placement separately.")
+  ) {
+    for (const [en, roman, hindi] of budgetWords)
+      text = text.replace(en, lang === "hi-IN" ? hindi : roman);
+    return text;
+  }
   for (const [en, roman, hindi] of phrases) {
     const value = lang === "hi-IN" ? hindi : roman;
     if (text === en) return value;
@@ -410,6 +431,10 @@ export function localReply(text: string, lang: ReplyLanguage) {
   return text;
 }
 export function hindiForSpeech(text: string) {
-  for (const [, roman, hindi] of phrases) text = text.replaceAll(roman, hindi);
-  return text;
+  for (const [, roman, hindi] of [...phrases, ...budgetWords])
+    text = text.replaceAll(roman, hindi);
+  return text
+    .replace(/₹([\d,]+)/g, "$1 रुपये")
+    .replace(/\bmin\b/g, "मिनट")
+    .replace(/ × /g, " गुना ");
 }
