@@ -1,4 +1,18 @@
-# Budget, checkout and reliability retest · 27 December 2026
+# Assistant guidance and approval checks · 27 December 2026
+
+Code ad7ee34 was tested in a fresh clone. npm ci, typecheck, lint and verify succeeded. npm audit reported no known dependency vulnerabilities. The [test output](test-results.txt) includes 46 unit tests, 31 conversation, browser and filter checks, 11 integration and browser tests, and 11 separate safety cases. The [benchmark](eval-results.json) passed 117/120 with no measured constraint violations. Intent 34 remained unmet. No benchmark outcomes were edited.
+
+| Check | Observed |
+|---|---|
+| Linked MCP account and isolated Chrome | An edit returned ask_budget. A budget exception returned wait_for_website. The original linked client saw pending, then approved after the signed-in review. Repeating the same preview preserved its ID, approval and expiry. Placement succeeded once. |
+| Isolation and expiry | A second token could not read the review status. An expired, withdrawn or changed review no longer showed an active approval. |
+| Groq smoke test | Four synthetic tool-result scenarios used the server instructions and a subset of the MCP tool definitions. In an initial run the model requested another preview after approval. After the instructions were clarified and sample item details supplied, the four responses requested no tools. These were individual model responses. No generated call was executed. Third-party client behavior may vary. |
+| Local Docker and Neon | A test account showed one ₹272 dosa, two at ₹544, a milder swap at ₹544, separate budget review, a recap using only view_cart, then a reduction to ₹272 with zero orders. |
+| MCP Inspector | Eight typed tools, 25 menu entries, ₹231 cart and preview, placement, tracking, cancellation and test logout succeeded. |
+
+Reconnect an existing MCP client so it can receive the updated initialization instructions and tool schemas. The checks did not exercise the user's own external assistant session.
+
+## Previous budget, checkout and reliability retest · 27 December 2026
 
 The clean clone at 664ec20 passed npm ci, typecheck, lint and npm run verify. The dependency audit reported zero known vulnerabilities. [Test output](test-results.txt) contains 44 unit tests, 31 conversation and browser checks, 11 integration and browser tests and 11 separate safety cases. The [evaluation](eval-results.json) passed 117/120 with 15 accepted substitutions, 0 measured violations, 3.625 mean tool calls and 158/254 ms p50/p95. Intent 34 remained unmet in all runs. Original intent outcomes are unchanged.
 

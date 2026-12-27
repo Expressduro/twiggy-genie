@@ -33,3 +33,7 @@ The 27 December run passed 39/40 three times with zero measured violations. Inte
 ## Budget and checkout release 664ec20
 
 The clean clone scored 117/120, including 15 accepted substitutions, with 0 measured violations. The effective cap now distinguishes strict and inclusive language. The schema digest changed for the versioned swap inputs, budget metadata and website review instructions. The tests explicitly check those schema fields. The ₹5,000 override case now verifies that raising a request limit alone cannot bypass a saved budget. No dataset expectations changed.
+
+## Assistant release ad7ee34
+
+The deterministic benchmark produced 117/120 with 15 approved alternatives and zero measured violations. Mean tool calls remained 3.625. Local p50 and p95 were 153 and 244 ms. The schema snapshot was updated for the new checkout fields and assistant instructions. The Groq smoke test is separate from this score.
