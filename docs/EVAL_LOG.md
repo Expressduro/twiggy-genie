@@ -29,3 +29,7 @@ The clean clone produced 117/120 successes, including 15 substitutions. Mean cal
 ## Clean clone of c45beb9
 
 The 27 December run passed 39/40 three times with zero measured violations. Intent 34 remained unmet. The p50 and p95 timings were 161 and 256 ms. These results use deterministic settings, excluding hosted AI calls. See RETEST.md for the separate provider checks. The test suite now contains 82 automated tests plus 11 safety checks.
+
+## Budget and checkout release 664ec20
+
+The clean clone scored 117/120, including 15 accepted substitutions, with 0 measured violations. The effective cap now distinguishes strict and inclusive language. The schema digest changed for the versioned swap inputs, budget metadata and website review instructions. The tests explicitly check those schema fields. The ₹5,000 override case now verifies that raising a request limit alone cannot bypass a saved budget. No dataset expectations changed.

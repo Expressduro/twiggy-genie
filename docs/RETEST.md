@@ -1,4 +1,18 @@
-# Clean-clone verification · 27 December 2026
+# Budget, checkout and reliability retest · 27 December 2026
+
+The clean clone at 664ec20 passed npm ci, typecheck, lint and npm run verify. The dependency audit reported zero known vulnerabilities. [Test output](test-results.txt) contains 44 unit tests, 31 conversation and browser checks, 11 integration and browser tests and 11 separate safety cases. The [evaluation](eval-results.json) passed 117/120 with 15 accepted substitutions, 0 measured violations, 3.625 mean tool calls and 158/254 ms p50/p95. Intent 34 remained unmet in all runs. Original intent outcomes are unchanged.
+
+| Scenario | Observed |
+|---|---|
+| Live replay with a temporary Bengaluru profile | One ₹272 dosa, two for ₹544. A single versioned swap retained two milder dosas for ₹544. The cart showed saved ₹1,000 and requested under ₹300. The first approval generated a preview with zero orders. |
+| Chrome and MCP SDK with isolated Postgres | Blocked placement before website approval. A bearer token could not approve itself. Signed-in approval created no order. Placement then succeeded once and replay failed. |
+| Extra checks | Refused a stale swap, a request-limit increase by a linked client and an expired or declined review. Failed replacement left the original cart intact. Separate tests covered 20 simultaneous placements and the high-value guard. |
+| Inspector CLI against local Docker and Neon | Eight typed tools, 25 menu entries, ₹231 cart and preview, PLACED, tracked PLACED, CANCELLED, logout 200. |
+| Paused isolated test database | Before pause /health 200. During pause /live 200 and /health 503 with TIMEOUT. After unpause /health returned 200 and database_recovered was logged. A test request ID matched its view_cart audit entry. |
+
+The old GET failures lacked diagnostic detail, so the outage origin remains unknown. Liveness now avoids database calls. Readiness and recovery checks still depend on database availability. For linked profile tokens above either budget, website approval authorizes the exact preview for one placement. Client software must still show the preview and wait for user instructions. The public host and external assistant UI were not tested in this run.
+
+## Previous clean-clone verification · 27 December 2026
 
 Code revision c45beb9 was cloned into an empty directory without environment files. The local test service used Docker Compose on 127.0.0.1 with automatically allocated port 32768. No public deployment was performed.
 
