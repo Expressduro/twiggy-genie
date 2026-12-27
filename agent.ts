@@ -595,6 +595,29 @@ export async function turn(
         );
         if (!menu.restaurant.is_open)
           return refuse("That restaurant has closed. No changes were made.");
+        // Compare the resulting whole cart before using similarity and ratings.
+        const words = (name: string) =>
+          normalize(name.replace(/\([^)]*\)/g, "")).split(" ");
+        const original = new Set(words(target.name));
+        type Candidate = {
+          price: number;
+          name: string;
+          rating: number;
+          eta_minutes: number;
+        };
+        const affordable = (d: Candidate) => {
+          const total = cart.total + (d.price - target.price) * target.quantity;
+          return Number(withinRequest(total) && total <= profile.budget);
+        };
+        const similarity = (d: Candidate) =>
+          words(d.name).filter((word) => original.has(word)).length;
+        const compareSwap = (a: Candidate, b: Candidate) =>
+          affordable(b) - affordable(a) ||
+          Number(a.price > target.price) - Number(b.price > target.price) ||
+          similarity(b) - similarity(a) ||
+          a.price - b.price ||
+          b.rating - a.rating ||
+          a.eta_minutes - b.eta_minutes;
         const other = menu.dishes
           .filter(
             (d: any) =>
@@ -604,7 +627,7 @@ export async function turn(
               (!wantsMilder || d.spice_level < target.spice_level) &&
               (!wantsSpicier || d.spice_level > target.spice_level),
           )
-          .sort((a: any, b: any) => b.rating - a.rating)[0];
+          .sort(compareSwap)[0];
         if (!other)
           return refuse(
             "I couldn’t find a matching swap here. Your cart is unchanged.",

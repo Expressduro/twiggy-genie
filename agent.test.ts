@@ -354,7 +354,13 @@ test("a budget exception only opens review and a second yes places", async () =>
   const last = await f.say("Show me the final cart.");
   assert.equal(last.kind, "budget");
   assert.match(last.text, /Saved budget ₹1000.*under ₹300.*above request/);
-  assert.equal((await f.say("Yes, place the order.")).kind, "preview");
+  const final = await f.say("Yes, place the order.");
+  assert.equal(final.kind, "preview");
+  assert.equal(final.preview.total, a.preview.total * 2);
+  assert.match(final.preview.items[0].name, /dosa/i);
+  assert.ok(
+    final.preview.items[0].spice_level < a.preview.items[0].spice_level,
+  );
   assert.ok(!f.user.orders?.length);
   assert.equal((await f.say("yes")).kind, "placed");
   assert.equal(f.user.orders.length, 1);
