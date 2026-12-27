@@ -450,7 +450,12 @@ async function go(key) {
         };
       }
     }
-    if (key === "Cart") drawTray();
+    if (key === "Cart") {
+      const latest = await api("cart");
+      if (id !== epoch) return;
+      cart = latest;
+      drawTray();
+    }
   } catch (e) {
     if (id === epoch)
       page.replaceChildren(
@@ -604,8 +609,24 @@ function invoice(c, edit = false) {
     el("h3", "", c.restaurant_name),
     ...c.items.map((x) => lineItem(x, edit)),
     el("div", "row total", "Total", el("strong", "", rs(c.total))),
-    c.over_budget
-      ? el("p", "warn", "Over the " + rs(c.budget) + " budget")
+    note("Saved budget " + rs(c.profile_budget ?? profile.budget)),
+    c.request_budget != null
+      ? note(
+          "Request " +
+            (c.budget_exclusive ? "under " : "up to ") +
+            rs(c.request_budget),
+        )
+      : null,
+    c.over_budget || c.over_profile_budget
+      ? el(
+          "p",
+          "warn",
+          c.over_profile_budget
+            ? "Above saved budget"
+            : c.total > c.request_budget
+              ? rs(c.total - c.request_budget) + " above request"
+              : "Choose a total below " + rs(c.request_budget),
+        )
       : null,
     ...(c.warnings || []).map((w) => el("p", "warn", w)),
     note([c.address ?? profile.address, c.eta_minutes + " min"].join(" · ")),
@@ -624,8 +645,9 @@ function drawTray() {
     if (cart.items.length)
       wrap.append(
         invoice(cart, true),
-        review,
-        note("Review your order in chat before confirming."),
+        ...(cart.assistant_review
+          ? []
+          : [review, note("Review your order in chat before confirming.")]),
       );
     else
       wrap.append(
@@ -638,6 +660,50 @@ function drawTray() {
           btn("Explore menus", () => go("Discover")),
         ),
       );
+    const approval = cart.assistant_review;
+    if (approval) {
+      const total = rs(cart.total);
+      const decide = async (approve) => {
+        if (
+          approve &&
+          !(await ask(
+            "Approve " + total + "?",
+            "Your linked assistant can place this order once. Return to the assistant to confirm placement.",
+            "Approve " + total,
+          ))
+        )
+          return;
+        await api("cart/approval", {
+          confirmation_id: approval.confirmation_id,
+          approve,
+        });
+        cart = await api("cart");
+        drawTray();
+        alertUser(
+          approve
+            ? "Approved. Return to your assistant to confirm placement."
+            : "Preview declined.",
+        );
+      };
+      wrap.append(
+        el(
+          "div",
+          "card",
+          eyebrow("Assistant review"),
+          note("Valid until " + stamp(approval.expires_at)),
+          approval.approved
+            ? col(
+                note("Approved. Confirm placement with your assistant."),
+                btn("Withdraw approval", () => decide(false), "link"),
+              )
+            : row(
+                btn("Decline", () => decide(false)),
+                btn("Approve " + total, () => decide(true), "primary"),
+              ),
+        ),
+      );
+      review.disabled = true;
+    }
     wrap.append(
       el("div", "divider"),
       row(

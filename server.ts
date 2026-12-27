@@ -1,3 +1,10 @@
+import {
+  diagnostic,
+  identify,
+  errorCategory,
+  readiness,
+  requestId,
+} from "./diagnostics.ts";
 import { weatherFor } from "./providers.ts";
 import express from "express";
 import helmet from "helmet";
@@ -21,6 +28,7 @@ import {
   makeProfile,
   execute,
   groupAddItem,
+  decideReview,
   stricterDiet,
 } from "./commerce.ts";
 import { handle, connect, caller } from "./mcp.ts";
@@ -89,23 +97,21 @@ app.use(
   }),
 );
 app.use(express.static("public", { dotfiles: "deny" }));
-let healthCache: { ok: boolean; until: number } | null = null;
-let healthFlight: Promise<boolean> | null = null;
+app.use(identify);
+app.get("/live", (_req, res) => {
+  res.set("Cache-Control", "no-store").json({ ok: true });
+});
+const probe = {
+  text: "select 1 from twiggy.accounts limit 1",
+  query_timeout: 4000,
+};
+const isReady = readiness(() => pool.query(probe));
 app.get("/health", limiter(test ? 2000 : 120), async (_req, res) => {
-  const now = Date.now();
-  if (healthCache && now < healthCache.until) {
-    res.json({ ok: healthCache.ok });
-    return;
-  }
-  healthFlight ??= pool
-    .query("select 1 from twiggy.accounts limit 1")
-    .then(() => true)
-    .finally(() => {
-      healthFlight = null;
-    });
-  const ok = await healthFlight;
-  healthCache = { ok, until: Date.now() + 3000 };
-  res.json({ ok });
+  const ok = await isReady();
+  res
+    .set("Cache-Control", "no-store")
+    .status(ok ? 200 : 503)
+    .json({ ok });
 });
 app.use((req, res, next) => {
   res.set("Cache-Control", "no-store");
@@ -305,8 +311,8 @@ app.post("/api/group/:token/items", groupLimit, async (req, res) => {
       state,
     ]);
     await c.query(
-      "INSERT INTO twiggy.audit_log(owner,tool,outcome,latency_ms) VALUES($1,'group_add_item','OK',0)",
-      [link.owner],
+      "INSERT INTO twiggy.audit_log(owner,tool,outcome,latency_ms,request_id) VALUES($1,'group_add_item','OK',0,$2)",
+      [link.owner, requestId()],
     );
     return {
       restaurant_id: summary.restaurant_id,
@@ -468,8 +474,42 @@ app.get("/api/weather", async (_req, res) => {
   const { state } = await account(res.locals.uid);
   res.json({ weather: (await weatherFor(state.profile.city)) ?? null });
 });
+app.post("/api/cart/approval", async (req, res) => {
+  if (res.locals.kind !== "session")
+    throw fail("FORBIDDEN", "Approve from your signed-in Twiggy cart.", 403);
+  const { confirmation_id, approve } = z
+    .strictObject({ confirmation_id: z.uuid(), approve: z.boolean() })
+    .parse(req.body);
+  const start = Date.now();
+  await transaction(async (db) => {
+    const uid = res.locals.uid;
+    const {
+      rows: [{ state }],
+    } = await db.query(
+      "SELECT state FROM twiggy.accounts WHERE id=$1 FOR UPDATE",
+      [uid],
+    );
+    decideReview(state, confirmation_id, approve, clock());
+    await db.query("UPDATE twiggy.accounts SET state=$2 WHERE id=$1", [
+      uid,
+      state,
+    ]);
+    await db.query(
+      "INSERT INTO twiggy.audit_log(owner,tool,outcome,latency_ms,request_id) VALUES($1,'assistant_review',$2,$3,$4)",
+      [uid, approve ? "APPROVED" : "DECLINED", Date.now() - start, requestId()],
+    );
+  });
+  res.json({ ok: true });
+});
 app.get("/api/cart", async (_req, res) => {
-  res.json(await service(res.locals.uid, "view_cart", {}));
+  res.json(
+    await service(
+      res.locals.uid,
+      "view_cart",
+      {},
+      { kind: res.locals.kind, id: res.locals.id },
+    ),
+  );
 });
 for (const [path, name] of [
   ["cart", "add_to_cart"],
@@ -477,7 +517,12 @@ for (const [path, name] of [
   ["orders", "place_order"],
 ]) {
   app.post("/api/" + path, async (req, res) => {
-    res.json(await service(res.locals.uid, name, req.body ?? {}));
+    res.json(
+      await service(res.locals.uid, name, req.body ?? {}, {
+        kind: res.locals.kind,
+        id: res.locals.id,
+      }),
+    );
   });
 }
 app.get("/api/orders", async (_req, res) => {
@@ -697,15 +742,11 @@ app.use(((e, req, res, _next) => {
       message: "Invalid JSON or request too large.",
     });
   if (p.code === "INTERNAL_ERROR")
-    console.error(
-      "Request failed",
-      req.method,
-      e.constructor.name,
-      String(e.stack)
-        .split("\n")
-        .find((l: string) => l.includes(" at "))
-        ?.slice(0, 120),
-    );
+    diagnostic("request_failed", {
+      method: req.method,
+      route: req.route?.path?.toString() ?? "middleware",
+      reason: errorCategory(e),
+    });
   if (res.headersSent) {
     res.end(JSON.stringify({ final: { ...p, text: p.message } }) + "\n");
     return;
@@ -724,7 +765,13 @@ app.use(((e, req, res, _next) => {
 const server = app.listen(port, process.env.HOST || "127.0.0.1", () =>
   console.log("Twiggy listening on " + local),
 );
-const retention = setInterval(() => void cleanup().catch(() => {}), 3600000);
+const retention = setInterval(
+  () =>
+    void cleanup().catch((e) =>
+      diagnostic("cleanup_failed", { reason: errorCategory(e) }),
+    ),
+  3600000,
+);
 retention.unref();
 for (const sig of ["SIGTERM", "SIGINT"])
   process.once(sig, () => {

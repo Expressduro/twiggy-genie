@@ -4,9 +4,9 @@ COPY package*.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY data/ ./data/
 COPY public/ ./public/
-COPY server.ts preferences.ts providers.ts agent.ts commerce.ts db.ts mcp.ts seed.ts schema.sql ./
+COPY diagnostics.ts server.ts preferences.ts providers.ts agent.ts commerce.ts db.ts mcp.ts seed.ts schema.sql ./
 USER node
 ENV HOST=0.0.0.0 PORT=4180
 EXPOSE 4180
-HEALTHCHECK --interval=30s --start-period=15s --timeout=10s CMD node -e "fetch('http://127.0.0.1:4180/health').then(r=>process.exit(r.ok?0:1))"
+HEALTHCHECK --interval=30s --start-period=15s --timeout=10s CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||4180)+'/live').then(r=>process.exit(r.ok?0:1))"
 CMD ["node","--import","tsx","server.ts"]

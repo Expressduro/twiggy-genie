@@ -339,3 +339,23 @@ test("empty content falls back without cooling a healthy model, explicit null st
     process.env = env;
   }
 });
+
+test("a budget exception only opens review and a second yes places", async () => {
+  const f = liveCart();
+  const a = await f.say(
+    "something spicy under ₹300 within 30 minutes, no peanuts, vegetarian",
+  );
+  assert.equal(a.preview.budget_exclusive, true);
+  const b = await f.say("make it two");
+  assert.equal(b.kind, "budget");
+  assert.match(b.text, /Saved budget ₹1000.*under ₹300/);
+  const c = await f.say("swap it for something less spicy");
+  assert.equal(c.kind, "budget");
+  const last = await f.say("Show me the final cart.");
+  assert.equal(last.kind, "budget");
+  assert.match(last.text, /Saved budget ₹1000.*under ₹300.*above request/);
+  assert.equal((await f.say("Yes, place the order.")).kind, "preview");
+  assert.ok(!f.user.orders?.length);
+  assert.equal((await f.say("yes")).kind, "placed");
+  assert.equal(f.user.orders.length, 1);
+});

@@ -122,7 +122,10 @@ test("cart version, budget override, separate acknowledgment and lifecycle", () 
   const cart = call("add_to_cart", { ...add, quantity: 10 });
   assert.equal(cart.total_paise, 343000);
   assert.throws(() => call("preview_order"), { code: "OVER_BUDGET" });
-  const p = call("preview_order", { budget: 5000 });
+  assert.throws(() => call("preview_order", { budget: 5000 }), {
+    code: "OVER_BUDGET",
+  });
+  const p = call("preview_order", { budget: 5000, accept_over_budget: true });
   const id = { confirmation_id: p.confirmation_id };
   assert.throws(() => call("place_order", id), {
     code: "HIGH_VALUE_ACK_REQUIRED",
@@ -388,4 +391,68 @@ test("IST closure gives next opening and keeps dietary blocks effective", () => 
       ),
     { code: "DIET_BLOCKED" },
   );
+});
+
+test("request limit boundary, failed swap and review rejection leave no order", async () => {
+  const { decideReview } = await import("./commerce.ts");
+  const u = account({ budget: 1000, diet: "veg" });
+  const actor = { kind: "api", id: "one" };
+  const call = (name: string, args: any = {}) =>
+    execute(u, name, args, now, actor);
+  const cart = call("add_to_cart", {
+    ...add,
+    budget: 343,
+    budget_exclusive: true,
+  });
+  assert.equal(cart.over_budget, true);
+  assert.equal(cart.over_profile_budget, false);
+  assert.throws(
+    () =>
+      call("add_to_cart", {
+        swap_dish_id: add.dish_id,
+        dish_id: "D0002",
+        mode: "set",
+        quantity: 1,
+        expected_version: cart.version,
+      }),
+    { code: "DIET_BLOCKED" },
+  );
+  assert.deepEqual(call("view_cart"), cart);
+  const preview = call("preview_order", { accept_over_budget: true });
+  assert.throws(
+    () => decideReview(u, preview.confirmation_id, true, now + 300001),
+    { code: "CART_CHANGED" },
+  );
+  decideReview(u, preview.confirmation_id, false, now);
+  assert.throws(
+    () => call("place_order", { confirmation_id: preview.confirmation_id }),
+    { code: "NOT_FOUND" },
+  );
+  assert.equal(u.orders?.length ?? 0, 0);
+});
+test("readiness coalesces probes, backs off, and recovers without leaking the error", async () => {
+  const { readiness, errorCategory } = await import("./diagnostics.ts");
+  let calls = 0,
+    ms = 0;
+  const check = readiness(
+    async () => {
+      if (++calls === 1)
+        throw Object.assign(Error("sensitive details"), {
+          code: "ECONNREFUSED",
+        });
+    },
+    () => ms,
+  );
+  assert.deepEqual(await Promise.all([check(), check(), check()]), [
+    false,
+    false,
+    false,
+  ]);
+  ms = 999;
+  assert.equal(await check(), false);
+  assert.equal(calls, 1);
+  ms = 1001;
+  assert.equal(await check(), true);
+  assert.equal(calls, 2);
+  assert.equal(errorCategory(Error("secret")), "UNCLASSIFIED");
 });

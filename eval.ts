@@ -294,6 +294,7 @@ for (const path of [
   "eval.ts",
   "evaluation-checks.ts",
   "server.ts",
+  "diagnostics.ts",
   "db.ts",
   "mcp.ts",
   "schema.sql",

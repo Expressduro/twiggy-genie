@@ -17,6 +17,13 @@ const cart = z.looseObject({
   items: z.array(item.extend({ quantity: z.number() })),
   total: z.number(),
   total_paise: z.number(),
+  budget: z.number(),
+  profile_budget: z.number(),
+  request_budget: z.number().nullable(),
+  budget_exclusive: z.boolean(),
+  over_budget: z.boolean(),
+  over_profile_budget: z.boolean(),
+  version: z.number(),
 });
 const order = z.looseObject({
   order_id: z.string(),
@@ -42,23 +49,29 @@ const tools: Record<string, [string, z.ZodObject, boolean]> = {
     z.looseObject({ dishes: z.array(item), blocked_count: z.number() }),
     true,
   ],
-  view_cart: ["Read your cart, total and budget.", cart, true],
+  view_cart: [
+    "Read saved profile budget, current request limit, total and cart version. Report both limits separately.",
+    cart,
+    true,
+  ],
   add_to_cart: [
-    "Edit your cart. Set quantity to zero in set mode to remove. Ask before replacing a cart.",
+    "Edit a cart. For under ₹300 send budget 300 and budget_exclusive true, never subtract one. Keep the original request limit across edits. For a swap use get_menu once, then set mode with swap_dish_id (old), dish_id (new), unchanged quantity and expected_version. Use set and zero for removal. Ask before replacing a cart.",
     cart,
     false,
   ],
   preview_order: [
-    "Review items, total, address and ETA. Ask for explicit approval before placing.",
+    "Review items, limits, total, address and ETA. Use accept_over_budget only after explicit budget approval. Always show the returned preview and STOP for separate confirmation. Follow next_step.",
     cart.extend({
       confirmation_id: z.string(),
       expires_at: z.string(),
       requires_high_value_ack: z.boolean(),
+      requires_website_approval: z.boolean(),
+      next_step: z.string(),
     }),
     false,
   ],
   place_order: [
-    "Place one approved preview. Require separate approval above INR 2000.",
+    "Place only after fresh customer confirmation of the displayed preview. Budget approval alone does not authorize placement. Require separate approval above INR 2000.",
     order,
     false,
   ],
@@ -93,11 +106,24 @@ export async function handle(req: Request, res: Response) {
       },
       async (args: any) => {
         try {
-          const value = await service(res.locals.uid, name, args);
+          const value = await service(res.locals.uid, name, args, {
+            kind: res.locals.kind,
+            id: res.locals.id,
+          });
           const summary = value.status
             ? value.order_id + " " + value.status
             : value.total_paise != null
-              ? "Cart total ₹" + value.total
+              ? "Cart total ₹" +
+                value.total +
+                " · Saved budget ₹" +
+                value.profile_budget +
+                (value.request_budget != null
+                  ? " · Request " +
+                    (value.budget_exclusive ? "under " : "up to ") +
+                    "₹" +
+                    value.request_budget
+                  : "") +
+                (value.next_step ? " · " + value.next_step : "")
               : value.restaurants
                 ? value.restaurants.length + " restaurants"
                 : value.dishes.length + " dishes";

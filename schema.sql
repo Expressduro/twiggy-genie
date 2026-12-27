@@ -23,3 +23,5 @@ CREATE TABLE IF NOT EXISTS twiggy.group_links(
  digest text PRIMARY KEY, owner uuid NOT NULL REFERENCES twiggy.accounts ON DELETE CASCADE,
  expires_at timestamptz NOT NULL, created_at timestamptz DEFAULT now());
 CREATE INDEX IF NOT EXISTS group_owner ON twiggy.group_links(owner);
+
+ALTER TABLE twiggy.audit_log ADD COLUMN IF NOT EXISTS request_id uuid;

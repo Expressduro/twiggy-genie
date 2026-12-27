@@ -16,7 +16,8 @@ type Reply = {
   usage?: any;
 };
 type Pick = { dish: any; restaurant: string; quantity: number };
-const yes = /^(yes|confirm|haan|ha|हाँ|ji haan|yes please|confirm order)[.!]?$/;
+const yes =
+  /^(yes,? place (?:the |my )?order|yes|confirm|haan|ha|हाँ|ji haan|yes please|confirm order)[.!]?$/;
 export function isApproval(message: string) {
   return yes.test(message.trim().toLowerCase().normalize("NFKC"));
 }
@@ -145,6 +146,28 @@ export async function turn(
     (!c.eta || d.eta_minutes <= c.eta) &&
     (c.spicy !== true || d.spice_level >= 4) &&
     (c.spicy !== false || d.spice_level <= 2);
+  const budgetArgs = () =>
+    c.budget === undefined
+      ? {}
+      : { budget: c.budget, budget_exclusive: !!c.budget_exclusive };
+  const withinRequest = (total: number) =>
+    c.budget === undefined ||
+    (c.budget_exclusive ? total < c.budget : total <= c.budget);
+  const budgetDetails = (cart: any) => {
+    const requested = c.budget ?? cart.request_budget;
+    const exclusive =
+      c.budget !== undefined ? c.budget_exclusive : cart.budget_exclusive;
+    return (
+      "Saved budget ₹" +
+      profile.budget +
+      (requested != null
+        ? " · Request " + (exclusive ? "under " : "up to ") + "₹" + requested
+        : "") +
+      (requested != null && cart.total > requested
+        ? " · ₹" + (cart.total - requested) + " above request"
+        : "")
+    );
+  };
   const inspect = async (cart: any, accept = false): Promise<Reply> => {
     if (!cart.items.length)
       return clarify("Your cart is empty. What would you like to eat?");
@@ -152,8 +175,11 @@ export async function turn(
       return refuse(
         "This cart does not meet your chat restrictions. Please change the items before checkout.",
       );
-    const budget = c.budget ?? profile.budget;
-    if (cart.total > budget && !accept) {
+    const exceeds =
+      cart.total > profile.budget ||
+      !withinRequest(cart.total) ||
+      cart.over_budget;
+    if (exceeds && !accept) {
       state.pending = {
         kind: "budget",
         version: cart.version,
@@ -161,15 +187,15 @@ export async function turn(
       };
       return decision(
         "budget",
-        "This cart costs ₹" +
+        "Cart ₹" +
           cart.total +
-          ", above your ₹" +
-          budget +
-          " budget. Review it anyway?",
+          " · " +
+          budgetDetails(cart) +
+          ". Allow this exception and review the order? You’ll confirm placement separately.",
       );
     }
     const p = await run("preview_order", {
-      budget,
+      ...budgetArgs(),
       accept_over_budget: accept,
       exclude_allergens: c.exclude,
       strict_diet: c.diet,
@@ -188,7 +214,8 @@ export async function turn(
       " · " +
       p.eta_minutes +
       " min · " +
-      p.address;
+      p.address +
+      (exceeds ? " · " + budgetDetails(p) : "");
     return reply(
       "preview",
       summary + (hi ? " — Order confirm karein?" : " — Confirm this order?"),
@@ -201,6 +228,7 @@ export async function turn(
       quantity: p.quantity,
       mode: "set",
       replace_cart: replace,
+      ...budgetArgs(),
       exclude_allergens: c.exclude,
       strict_diet: c.diet,
     });
@@ -238,6 +266,13 @@ export async function turn(
   };
   try {
     if (isApproval(message)) {
+      if (
+        s.includes("place") &&
+        !["budget", "preview", "ack"].includes(pending?.kind)
+      )
+        return clarify(
+          "Please review the cart first. Would you like a preview?",
+        );
       switch (pending?.kind) {
         case "preview":
         case "ack": {
@@ -297,6 +332,7 @@ export async function turn(
               quantity: pending.items[i].quantity,
               mode: "set",
               replace_cart: i === 0,
+              ...budgetArgs(),
               exclude_allergens: c.exclude,
               strict_diet: c.diet,
             });
@@ -379,12 +415,31 @@ export async function turn(
       return clarify("Please specify a positive delivery time and budget.");
     if (/\b(view|show|what.s in)\b.*\bcart\b/.test(s)) {
       const cart = await run("view_cart");
+      if (
+        pending?.kind === "budget" &&
+        cart.version === pending.version &&
+        cart.total === pending.total &&
+        cart.items.every(fits)
+      ) {
+        state.pending = pending;
+        return decision(
+          "budget",
+          cart.items.map((i: any) => i.quantity + " × " + i.name).join(", ") +
+            " · ₹" +
+            cart.total +
+            " · " +
+            budgetDetails(cart) +
+            ". Allow this exception and review the order?",
+        );
+      }
       return reply(
         "cart",
         cart.items.length
           ? cart.items.map((i: any) => i.quantity + " × " + i.name).join(", ") +
               " · ₹" +
-              cart.total
+              cart.total +
+              " · " +
+              budgetDetails(cart)
           : "Your cart is empty.",
       );
     }
@@ -505,9 +560,12 @@ export async function turn(
         return refuse(
           "That item no longer matches your restrictions. Please remove it or choose a safe alternative.",
         );
-      const set = (id: string, quantity: number) =>
+      const set = (id: string, quantity: number, swap?: string) =>
         run("add_to_cart", {
           dish_id: id,
+          expected_version: cart.version,
+          ...(swap ? { swap_dish_id: swap } : {}),
+          ...budgetArgs(),
           quantity,
           mode: "set",
           exclude_allergens: c.exclude,
@@ -551,8 +609,9 @@ export async function turn(
           return refuse(
             "I couldn’t find a matching swap here. Your cart is unchanged.",
           );
-        await set(other.id, target.quantity);
-        return await inspect(await set(target.dish_id, 0));
+        return await inspect(
+          await set(other.id, target.quantity, target.dish_id),
+        );
       }
       return await inspect(await set(target.dish_id, n));
     }
@@ -635,9 +694,7 @@ export async function turn(
       const opening = nextOpening(profile.city, now);
       if (opening) return reply("unavailable", opening, { usage });
     }
-    const affordable = picks.filter(
-      (p) => !c.budget || p.dish.price * n <= c.budget,
-    );
+    const affordable = picks.filter((p) => withinRequest(p.dish.price * n));
     if (!affordable.length) {
       const blocked = [
         ...new Set<string>([...profile.allergens, ...c.exclude]),
@@ -666,8 +723,8 @@ export async function turn(
               (term || "that request") +
               " with your current diet, allergies and delivery time.";
       if (term) {
-        const fallback = (await search()).filter(
-          (p) => !c.budget || p.dish.price * n <= c.budget,
+        const fallback = (await search()).filter((p) =>
+          withinRequest(p.dish.price * n),
         );
         const similar = fallback.filter((p) =>
           term!.split(" ").some((w) => p.dish.name.toLowerCase().includes(w)),

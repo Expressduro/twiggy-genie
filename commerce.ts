@@ -222,6 +222,10 @@ export const schemas: Record<string, z.ZodObject> = {
   }),
   view_cart: z.strictObject({}),
   add_to_cart: z.strictObject({
+    swap_dish_id: dishId.optional(),
+    expected_version: z.int().nonnegative().optional(),
+    budget: money.optional(),
+    budget_exclusive: z.boolean().optional(),
     dish_id: dishId,
     quantity: z.int().min(0).max(100),
     mode: z.enum(["add", "set"]).optional(),
@@ -230,6 +234,7 @@ export const schemas: Record<string, z.ZodObject> = {
     strict_diet: z.enum(["veg", "jain", "eggetarian", "nonveg"]).optional(),
   }),
   preview_order: z.strictObject({
+    budget_exclusive: z.boolean().optional(),
     accept_over_budget: z.boolean().optional(),
     budget: money.optional(),
     exclude_allergens: excludes,
@@ -453,6 +458,8 @@ function menu(p: Profile, a: any, now: number) {
 
 type Line = { dish_id: string; quantity: number; added_by?: string };
 type Cart = {
+  request_budget?: number;
+  budget_exclusive?: boolean;
   items: Line[];
   version: number;
   exclude_allergens: string[];
@@ -554,6 +561,7 @@ export function groupAddItem(
       "Choose a dish from the same restaurant.",
     );
   const next: Cart = {
+    ...c,
     version: c.version + 1,
     exclude_allergens: nextExcludes,
     strict_diet: nextDiet !== p.diet ? nextDiet : c.strict_diet,
@@ -586,7 +594,7 @@ function summarize(
   p: Profile,
   now: number,
   strict = false,
-  budget = p.budget,
+  budget = c.request_budget ?? p.budget,
 ) {
   const eff = effectiveProfile(p, c);
   const warnings = new Set<string>();
@@ -619,18 +627,75 @@ function summarize(
     items: rows,
     total_paise,
     total: total_paise / 100,
-    over_budget: total_paise > budget * 100,
+    profile_budget: p.budget,
+    request_budget: c.request_budget ?? null,
+    budget_exclusive: c.budget_exclusive ?? false,
+    over_profile_budget: total_paise > p.budget * 100,
+    over_budget: c.budget_exclusive
+      ? total_paise >= budget * 100
+      : total_paise > budget * 100,
     budget,
     eta_minutes: Math.max(0, ...rows.map((i) => i.eta_minutes)),
     version: c.version,
     warnings: [...warnings],
   };
 }
+function protectRequestLimit(
+  c: Cart,
+  a: { budget?: number; budget_exclusive?: boolean },
+) {
+  if (c.request_budget === undefined || a.budget === undefined) return;
+  if (
+    a.budget > c.request_budget ||
+    (a.budget === c.request_budget &&
+      c.budget_exclusive &&
+      a.budget_exclusive === false)
+  )
+    fail(
+      "BUDGET_CHANGED",
+      "The cart has a stricter request limit.",
+      "Keep the original limit. Ask for a budget exception before previewing a higher total.",
+    );
+}
+function applyBudget(
+  cart: Cart,
+  a: { budget?: number; budget_exclusive?: boolean },
+) {
+  if (a.budget_exclusive !== undefined && a.budget === undefined)
+    fail("INVALID_INPUT", "Specify a budget with budget_exclusive.");
+  if (a.budget !== undefined) {
+    cart.budget_exclusive =
+      a.budget_exclusive ??
+      (cart.request_budget === a.budget && !!cart.budget_exclusive);
+    cart.request_budget = a.budget;
+  }
+}
 function edit(c: Cart, p: Profile, a: any, now: number) {
   const d = dishMap.get(a.dish_id) ?? missing();
   const next = a.replace_cart
     ? empty(c.version + 1)
     : { ...c, version: c.version + 1 };
+  if (a.expected_version !== undefined && a.expected_version !== c.version)
+    fail("CART_CHANGED", "Refresh your cart before editing it.");
+  applyBudget(next, a);
+  if (a.swap_dish_id) {
+    const source = c.items.find((i) => i.dish_id === a.swap_dish_id);
+    if (
+      !source ||
+      a.expected_version === undefined ||
+      a.replace_cart ||
+      a.mode !== "set" ||
+      source.quantity !== a.quantity ||
+      c.items.some((i) => i.dish_id === d.id)
+    )
+      fail(
+        "INVALID_INPUT",
+        "Swap one existing line for a new dish with set mode, matching quantity and current expected_version.",
+      );
+    if (dishMap.get(source.dish_id)?.restaurant_id !== d.restaurant_id)
+      fail("CART_CONFLICT", "Choose a replacement at the same restaurant.");
+    next.items = c.items.filter((i) => i.dish_id !== source.dish_id);
+  }
   if (a.strict_diet)
     next.strict_diet = stricterDiet(next.strict_diet ?? p.diet, a.strict_diet);
   const current = next.items.find((i) => i.dish_id === d.id);
@@ -661,11 +726,20 @@ function edit(c: Cart, p: Profile, a: any, now: number) {
         "Your cart has food from another restaurant.",
         "Ask before replacing the cart with replace_cart.",
       );
-    next.items.push({ dish_id: d.id, quantity });
+    const original = a.swap_dish_id
+      ? c.items.find((i) => i.dish_id === a.swap_dish_id)
+      : undefined;
+    next.items.push({
+      dish_id: d.id,
+      quantity,
+      ...(original?.added_by ? { added_by: original.added_by } : {}),
+    });
   }
   if (!next.items.length) {
     next.exclude_allergens = [];
     delete next.strict_diet;
+    delete next.request_budget;
+    delete next.budget_exclusive;
   }
   return { next, summary: summarize(next, p, now, quantity > 0) };
 }
@@ -689,6 +763,8 @@ function seal(p: Profile, c: Cart, summary: ReturnType<typeof summarize>) {
         summary.total_paise,
         summary.restaurant_id,
         summary.budget,
+        summary.budget_exclusive,
+        summary.request_budget,
         summary.items.map((i) => [
           i.dish_id,
           i.quantity,
@@ -748,12 +824,41 @@ function track(order: any, now: number) {
       : order.timeline,
   };
 }
+export type Actor = { kind: string; id: string };
+function activeReview(user: any, now: number) {
+  const last = user.confirmations?.at(-1);
+  return last?.external_token &&
+    !last.used_at &&
+    last.expires > now &&
+    last.version === user.cart?.version
+    ? last
+    : undefined;
+}
+export function decideReview(
+  user: any,
+  id: string,
+  approve: boolean,
+  now: number,
+) {
+  const review = activeReview(user, now);
+  if (!review || review.id !== id || (review.approved_at && approve))
+    fail("CART_CHANGED", "This review is no longer active.");
+  if (!approve) {
+    user.confirmations.pop();
+    return;
+  }
+  const summary = summarize(user.cart, user.profile, now, true);
+  if (review.hash !== seal(user.profile, user.cart, summary))
+    fail("CART_CHANGED", "Review the updated cart.");
+  review.approved_at = iso(now);
+}
 // Caller locks the authenticated user's row and commits this aggregate in one transaction.
 export function execute(
   user: any,
   tool: string,
   args: unknown,
   now: number = Date.now(),
+  actor?: Actor,
 ): any {
   if (!Object.hasOwn(schemas, tool)) missing();
   const parsed = schemas[tool].safeParse(args);
@@ -778,9 +883,33 @@ export function execute(
       );
     case "get_menu":
       return menu({ ...p, diet: stricterDiet(p.diet, a.strict_diet) }, a, now);
-    case "view_cart":
-      return summarize(c, p, now);
+    case "view_cart": {
+      const review = activeReview(user, now);
+      return {
+        ...summarize(c, p, now),
+        ...(review && actor?.kind === "session"
+          ? {
+              assistant_review: {
+                confirmation_id: review.id,
+                expires_at: iso(review.expires),
+                approved: !!review.approved_at,
+              },
+            }
+          : {}),
+      };
+    }
     case "add_to_cart": {
+      if (actor?.kind === "api") {
+        protectRequestLimit(c, a);
+        if (
+          a.replace_cart &&
+          c.request_budget !== undefined &&
+          a.budget === undefined
+        ) {
+          a.budget = c.request_budget;
+          a.budget_exclusive = c.budget_exclusive;
+        }
+      }
       const { next, summary } = edit(c, p, a, now);
       user.cart = next;
       return summary;
@@ -804,27 +933,44 @@ export function execute(
           ...(a.exclude_allergens ?? []),
         ]),
       };
-      const summary = summarize(
-        previewCart,
-        p,
-        now,
-        true,
-        a.budget ?? p.budget,
-      );
-      if (summary.over_budget && !a.accept_over_budget)
+      protectRequestLimit(c, a);
+      applyBudget(previewCart, a);
+      const summary = summarize(previewCart, p, now, true);
+      const exceeds = summary.over_budget || summary.over_profile_budget;
+      if (exceeds && !a.accept_over_budget)
         fail(
           "OVER_BUDGET",
-          "Total ₹" + summary.total + " exceeds ₹" + summary.budget + ".",
-          "Ask for explicit approval or reduce the cart.",
+          "Total ₹" +
+            summary.total +
+            ". Saved budget ₹" +
+            p.budget +
+            (summary.request_budget !== null
+              ? ". Request " +
+                (summary.budget_exclusive ? "under " : "up to ") +
+                "₹" +
+                summary.budget
+              : "") +
+            ".",
+          "Ask for a budget exception or reduce the cart. Approval to preview is not approval to place.",
         );
+      const external = exceeds && actor?.kind === "api";
       const result = {
         ...summary,
         confirmation_id: randomUUID(),
         expires_at: iso(now + 300000),
         address: p.address,
         requires_high_value_ack: summary.total_paise > 200000,
+        requires_website_approval: external,
+        next_step: external
+          ? "Show this preview. Ask the customer to approve it in Twiggy Cart, then wait for explicit placement instructions."
+          : "Show the preview and wait for a separate confirmation before placing.",
       };
       user.cart = previewCart;
+      // Keep only the newest external review. A declined review must not revive an older one.
+      user.confirmations =
+        user.confirmations?.filter(
+          (x: any) => !x.external_token || x.used_at,
+        ) ?? [];
       user.confirmations = [
         ...(user.confirmations ?? []).slice(-49),
         {
@@ -833,6 +979,7 @@ export function execute(
           version: c.version,
           hash: seal(p, previewCart, summary),
           budget: summary.budget,
+          ...(external ? { external_token: actor.id } : {}),
           used_at: null,
         },
       ];
@@ -856,6 +1003,18 @@ export function execute(
       const summary = summarize(c, p, now, true, match.budget);
       if (match.hash !== seal(p, c, summary))
         fail("CART_CHANGED", "Your cart, profile or menu changed.");
+      if (match.external_token && match.external_token !== actor?.id) missing();
+      if (
+        (match.external_token ||
+          (actor?.kind === "api" &&
+            (summary.over_budget || summary.over_profile_budget))) &&
+        !match.approved_at
+      )
+        fail(
+          "WEBSITE_APPROVAL_REQUIRED",
+          "This amount needs approval in the signed-in Twiggy cart.",
+          "Wait for the customer to approve the current preview on the website. Do not regenerate it.",
+        );
       if (summary.total_paise > 200000 && !a.high_value_ack)
         fail(
           "HIGH_VALUE_ACK_REQUIRED",

@@ -170,3 +170,120 @@ test("a paneer swap must not mutate a dosa cart or leave an approval pending", a
     await browser.close();
   }
 });
+
+test("MCP exception needs a signed-in customer review of the exact cart", async () => {
+  const { connect } = await import("./mcp.ts");
+  const browser = await launch();
+  try {
+    const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    p.setDefaultTimeout(8000);
+    const signup = await p.request.post(url + "/api/signup", {
+      data: {
+        email: randomUUID() + "@example.org",
+        password: randomUUID(),
+        name: "Tester",
+        city: "Bengaluru",
+        diet: "veg",
+        allergens: ["peanut"],
+        budget: 1000,
+        address: "Test address",
+      },
+    });
+    assert.ok(signup.ok());
+    const { token } = await (
+      await p.request.post(url + "/api/tokens", { data: {} })
+    ).json();
+    const client = await connect(url, token);
+    try {
+      const call = async (name: string, args: any = {}, err?: string) => {
+        const r: any = await client.callTool({ name, arguments: args });
+        if (err) {
+          assert.ok(r.isError);
+          assert.equal(JSON.parse(r.content[0].text).code, err);
+          return;
+        }
+        assert.ok(!r.isError, name + " " + r.content[0].text);
+        return r.structuredContent;
+      };
+      const first = await call("add_to_cart", {
+        dish_id: "D2114",
+        quantity: 1,
+        budget: 300,
+        budget_exclusive: true,
+      });
+      assert.equal(first.profile_budget, 1000);
+      assert.equal(first.total, 272);
+      const initial = await call("preview_order");
+      assert.equal(initial.requires_website_approval, false);
+      const two = await call("add_to_cart", {
+        dish_id: "D2114",
+        quantity: 2,
+        mode: "set",
+      });
+      await call("preview_order", {}, "OVER_BUDGET");
+      const swap = {
+        dish_id: "D2118",
+        swap_dish_id: "D2114",
+        expected_version: two.version,
+        mode: "set",
+        quantity: 2,
+      };
+      const cart = await call("add_to_cart", swap);
+      assert.equal(cart.version, two.version + 1);
+      assert.deepEqual(
+        cart.items.map((x: any) => [x.id, x.quantity, x.spice_level]),
+        [["D2118", 2, 2]],
+      );
+      assert.equal(cart.total, 544);
+      assert.equal(cart.request_budget, 300);
+      assert.equal(cart.over_profile_budget, false);
+      await call("add_to_cart", swap, "CART_CHANGED");
+      await call(
+        "place_order",
+        { confirmation_id: initial.confirmation_id },
+        "CART_CHANGED",
+      );
+      await call("preview_order", { budget: 1000 }, "BUDGET_CHANGED");
+      await call(
+        "add_to_cart",
+        { dish_id: "D2118", quantity: 2, mode: "set", budget: 1000 },
+        "BUDGET_CHANGED",
+      );
+      const preview = await call("preview_order", { accept_over_budget: true });
+      assert.equal(preview.requires_website_approval, true);
+      const args = { confirmation_id: preview.confirmation_id };
+      await call("place_order", args, "WEBSITE_APPROVAL_REQUIRED");
+      const forged = await fetch(url + "/api/cart/approval", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token,
+        },
+        body: JSON.stringify({ ...args, approve: true }),
+      });
+      assert.equal(forged.status, 403);
+      assert.ok(forged.headers.get("x-request-id"));
+      await p.goto(url);
+      const cartPanel = p.locator("aside");
+      await cartPanel.getByText("Request under ₹300").waitFor();
+      await cartPanel.getByText("Saved budget ₹1,000").waitFor();
+      await cartPanel.getByRole("button", { name: "Approve ₹544" }).click();
+      await p.locator("dialog .primary").click();
+      await cartPanel.getByText(/Approved. Confirm placement/).waitFor();
+      const orders = async () =>
+        (await (await p.request.get(url + "/api/orders")).json()).orders;
+      assert.equal((await orders()).length, 0);
+      const placed = await call("place_order", args);
+      assert.equal(placed.status, "PLACED");
+      assert.equal((await orders()).length, 1);
+      await call("place_order", args, "CONFIRMATION_INVALID");
+      const empty = await call("view_cart");
+      assert.equal(empty.budget, 1000);
+      assert.equal(empty.request_budget, null);
+    } finally {
+      await client.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});

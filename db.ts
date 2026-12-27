@@ -1,7 +1,8 @@
+import { requestId, diagnostic, errorCategory } from "./diagnostics.ts";
 import pg from "pg";
 import { readFileSync } from "node:fs";
 import { randomBytes, createHash } from "node:crypto";
-import { catalog, execute, schemas } from "./commerce.ts";
+import { catalog, execute, schemas, type Actor } from "./commerce.ts";
 import { ZodError } from "zod";
 if (!process.env.DATABASE_URL) throw Error("Set DATABASE_URL");
 export const pool = new pg.Pool({
@@ -9,9 +10,12 @@ export const pool = new pg.Pool({
   max: 16,
   connectionTimeoutMillis: 8000,
   statement_timeout: 15000,
+  query_timeout: 18000,
   idleTimeoutMillis: 30000,
+  keepAlive: true,
+  keepAliveInitialDelayMillis: 10000,
 });
-pool.on("error", () => console.error("Database connection interrupted"));
+pool.on("error", (e) => diagnostic("pool_error", { reason: errorCategory(e) }));
 export async function transaction<T>(fn: (c: pg.PoolClient) => Promise<T>) {
   const c = await pool.connect();
   try {
@@ -104,7 +108,12 @@ const fixed =
     ? Date.parse(process.env.TEST_CLOCK)
     : 0;
 export const clock = () => fixed || Date.now();
-export async function service(uid: string, name: string, input: any) {
+export async function service(
+  uid: string,
+  name: string,
+  input: any,
+  actor?: Actor,
+) {
   const start = Date.now();
   try {
     return await transaction(async (c) => {
@@ -122,7 +131,7 @@ export async function service(uid: string, name: string, input: any) {
           (write ? " FOR UPDATE" : ""),
         [uid],
       );
-      const out: any = execute(state, name, args, clock());
+      const out: any = execute(state, name, args, clock(), actor);
       if (write) {
         if (name === "place_order")
           await c.query(
@@ -140,19 +149,23 @@ export async function service(uid: string, name: string, input: any) {
         ]);
       }
       await c.query(
-        "INSERT INTO twiggy.audit_log(owner,tool,outcome,latency_ms) VALUES($1,$2,'OK',$3)",
-        [uid, name, Date.now() - start],
+        "INSERT INTO twiggy.audit_log(owner,tool,outcome,latency_ms,request_id) VALUES($1,$2,'OK',$3,$4)",
+        [uid, name, Date.now() - start, requestId()],
       );
       return out;
     });
   } catch (e) {
     const p = problem(e);
+    if (p.code === "INTERNAL_ERROR")
+      diagnostic("tool_failed", { tool: name, reason: errorCategory(e) });
     await pool
       .query(
-        "INSERT INTO twiggy.audit_log(owner,tool,outcome,latency_ms) VALUES($1,$2,$3,$4)",
-        [uid, name, p.code, Date.now() - start],
+        "INSERT INTO twiggy.audit_log(owner,tool,outcome,latency_ms,request_id) VALUES($1,$2,$3,$4,$5)",
+        [uid, name, p.code, Date.now() - start, requestId()],
       )
-      .catch(() => {});
+      .catch((err) =>
+        diagnostic("audit_unavailable", { reason: errorCategory(err) }),
+      );
     throw e;
   }
 }

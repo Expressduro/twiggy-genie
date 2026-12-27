@@ -6,6 +6,7 @@ export type FoodConstraints = {
   unsupported?: boolean;
   eta?: number;
   budget?: number;
+  budget_exclusive?: boolean;
 };
 export const allergenNames: Record<string, string> = {
   peanuts: "peanut",
@@ -60,7 +61,11 @@ export function updateConstraints(s: string, c: FoodConstraints) {
     clean.match(
       /(?:\b(?:under|below|less than|within|budget(?: of| is)?|up to|max(?:imum)?|at most|cheaper than)\s*(?:₹|rs\.?|inr)?\s*|₹\s*)(\d+)\b(?!\s*(?:mins?|minutes?)\b)/,
     ) || clean.match(/(\d+)\s*(?:rupees|rs\b|ke andar|se kam)/);
-  if (budget) c.budget = Number(budget[1]);
+  if (budget) {
+    c.budget = Number(budget[1]);
+    c.budget_exclusive =
+      /\b(?:under|below|less than|cheaper than|se kam)\b/.test(budget[0]);
+  }
   const eta = s.match(/\b(\d+)\s*(?:mins?|minutes?)\b/);
   if (eta) c.eta = Number(eta[1]);
   if (
