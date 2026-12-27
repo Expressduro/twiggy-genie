@@ -133,11 +133,14 @@ export async function service(
       );
       const out: any = execute(state, name, args, clock(), actor);
       if (write) {
-        if (name === "place_order")
+        if (name === "place_order") {
           await c.query(
             "INSERT INTO twiggy.orders(id,owner,confirmation_id,snapshot) VALUES ($1,$2,$3,$4)",
             [out.order_id, uid, (args as any).confirmation_id, out],
           );
+          // The cart and all invitations to it end in the checkout transaction.
+          await c.query("DELETE FROM twiggy.group_links WHERE owner=$1", [uid]);
+        }
         if (name === "cancel_order")
           await c.query(
             "UPDATE twiggy.orders SET snapshot=$3 WHERE owner=$1 AND id=$2",

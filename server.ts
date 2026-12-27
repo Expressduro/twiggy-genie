@@ -1,3 +1,4 @@
+import { speak, transcribe, canTranscribe } from "./voice.ts";
 import {
   diagnostic,
   identify,
@@ -88,6 +89,7 @@ app.use(
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'"],
         styleSrc: ["'self'"],
+        mediaSrc: ["'self'", "blob:"],
         imgSrc: ["'self'", "data:"],
         objectSrc: ["'none'"],
         frameAncestors: ["'none'"],
@@ -130,6 +132,7 @@ app.use((req, _res, next) => {
   if (
     ["POST", "PUT"].includes(req.method) &&
     req.path != "/mcp" &&
+    req.path !== "/api/voice/transcribe" &&
     !req.is("application/json")
   )
     throw fail("INVALID_INPUT", "Use application/json.", 415);
@@ -300,11 +303,24 @@ app.post("/api/group/:token/items", groupLimit, async (req, res) => {
     );
     if (!link) throw fail("NOT_FOUND", "Group link expired or not found.", 404);
     const {
-      rows: [{ state }],
+      rows: [owner],
     } = await c.query(
       "SELECT state FROM twiggy.accounts WHERE id=$1 FOR UPDATE",
       [link.owner],
     );
+    // The invitation may expire or be retired while waiting for the cart.
+    // Always lock the account before locking any invitation.
+    if (
+      !owner ||
+      !(
+        await c.query(
+          "SELECT 1 FROM twiggy.group_links WHERE digest=$1 AND owner=$2 AND expires_at>clock_timestamp() FOR SHARE",
+          [digest(token.data), link.owner],
+        )
+      ).rowCount
+    )
+      throw fail("NOT_FOUND", "Group link expired or not found.", 404);
+    const { state } = owner;
     const summary = groupAddItem(state, req.body ?? {}, clock());
     await c.query("UPDATE twiggy.accounts SET state=$2 WHERE id=$1", [
       link.owner,
@@ -355,6 +371,54 @@ app.use(async (req, res, next) => {
   next();
 });
 app.use(limiter(test ? 3000 : 240, true));
+app.use("/api/voice", (_req, res, next) => {
+  if (res.locals.kind !== "session")
+    throw fail("FORBIDDEN", "Sign in to use voice.", 403);
+  res.set("Cache-Control", "no-store");
+  next();
+});
+const locale = z.enum(["hi-IN", "en-IN"]);
+app.get("/api/voice", (_req, res) => res.json({ backup: canTranscribe() }));
+app.post("/api/voice/speak", limiter(15, true), async (req, res) => {
+  const { text, lang } = z
+    .strictObject({ text: z.string().trim().min(1).max(1500), lang: locale })
+    .parse(req.body);
+  try {
+    res.type("audio/wav").send(await speak(text, lang));
+  } catch {
+    throw fail(
+      "VOICE_UNAVAILABLE",
+      "Speech playback unavailable. Use the written reply.",
+      503,
+    );
+  }
+});
+app.post(
+  "/api/voice/transcribe",
+  limiter(6, true),
+  express.raw({
+    type: ["audio/webm", "audio/ogg", "audio/mp4", "audio/wav"],
+    limit: "1mb",
+    inflate: false,
+  }),
+  async (req, res) => {
+    const lang = locale.parse(req.query.lang);
+    if (!Buffer.isBuffer(req.body) || !req.body.length)
+      throw fail("INVALID_INPUT", "Expected a short audio recording.", 415);
+    try {
+      res.json({
+        text: await transcribe(req.body, req.get("content-type")!, lang),
+      });
+    } catch {
+      throw fail(
+        "VOICE_UNAVAILABLE",
+        "Could not transcribe. Type your message instead.",
+        503,
+      );
+    }
+  },
+);
+
 app.post("/mcp", handle);
 app.all("/mcp", (_req, res) => {
   res.set("Allow", "POST").sendStatus(405);
@@ -399,18 +463,28 @@ app.post("/api/group", limiter(10, true), async (_req, res) => {
   const token = randomBytes(32).toString("base64url");
   const {
     rows: [{ expires_at }],
-  } = await pool.query(
-    "INSERT INTO twiggy.group_links(digest,owner,expires_at) VALUES($1,$2,now()+interval '2 hours') RETURNING expires_at",
-    [digest(token), res.locals.uid],
-  );
+  } = await transaction(async (c) => {
+    await c.query("SELECT id FROM twiggy.accounts WHERE id=$1 FOR UPDATE", [
+      res.locals.uid,
+    ]);
+    return c.query(
+      "INSERT INTO twiggy.group_links(digest,owner,expires_at) VALUES($1,$2,clock_timestamp()+interval '2 hours') RETURNING expires_at",
+      [digest(token), res.locals.uid],
+    );
+  });
   res.json({ token, expires_at });
 });
 app.delete("/api/group", async (_req, res) => {
   if (res.locals.kind !== "session")
     throw fail("FORBIDDEN", "Sign in to close a group order link.", 403);
-  await pool.query("DELETE FROM twiggy.group_links WHERE owner=$1", [
-    res.locals.uid,
-  ]);
+  await transaction(async (c) => {
+    await c.query("SELECT id FROM twiggy.accounts WHERE id=$1 FOR UPDATE", [
+      res.locals.uid,
+    ]);
+    await c.query("DELETE FROM twiggy.group_links WHERE owner=$1", [
+      res.locals.uid,
+    ]);
+  });
   res.json({ ok: true });
 });
 async function account(uid: string) {
@@ -429,10 +503,15 @@ app.put("/api/profile", async (req, res) => {
   if (inFlightChats.has(res.locals.uid))
     throw fail("BUSY", "A chat message is still processing.", 409);
   const profile = makeProfile(req.body);
-  await pool.query(
-    "UPDATE twiggy.accounts SET state=(state-'cart'-'confirmations')||jsonb_build_object('profile',$2::jsonb),chat='{}' WHERE id=$1",
-    [res.locals.uid, profile],
-  );
+  await transaction(async (c) => {
+    await c.query(
+      "UPDATE twiggy.accounts SET state=(state-'cart'-'confirmations')||jsonb_build_object('profile',$2::jsonb),chat='{}' WHERE id=$1",
+      [res.locals.uid, profile],
+    );
+    await c.query("DELETE FROM twiggy.group_links WHERE owner=$1", [
+      res.locals.uid,
+    ]);
+  });
   res.json(profile);
 });
 app.get("/api/restaurants", async (req, res) => {
@@ -611,7 +690,11 @@ app.post("/api/chat", limiter(test ? 1000 : 24, true), async (req, res) => {
     .strictObject({
       expected_kind: z.string().max(30).optional(),
       expected_confirmation_id: z.uuid().optional(),
-      message: z.string().trim().min(1).max(1500),
+      message: z
+        .string()
+        .min(1)
+        .max(1500)
+        .refine((s) => s.trim().length > 0),
     })
     .parse(req.body);
   const uid = res.locals.uid,

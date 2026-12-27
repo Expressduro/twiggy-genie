@@ -310,3 +310,94 @@ test("MCP exception needs a signed-in customer review of the exact cart", async 
     await browser.close();
   }
 });
+
+test("Hinglish dictation stays editable, playback works and spoken approval needs a tap", async () => {
+  const browser = await launch();
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 360, height: 800 },
+    });
+    page.setDefaultTimeout(5000);
+
+    await page.addInitScript(`
+      class Recognition {
+        lang = "";
+
+
+        start() {
+          document.body.dataset.heard = this.lang;
+          this.onresult?.({
+            results: [
+              [
+                {
+                  transcript:
+                    document.body.dataset.words ||
+                    "तीखा शाकाहारी खाना 300 रुपये में बिना मूंगफली",
+                },
+              ],
+            ],
+          });
+          this.onend?.();
+        }
+      }
+      Object.assign(window, { SpeechRecognition: Recognition });`);
+    const signup = await page.request.post(url + "/api/signup", {
+      data: {
+        email: randomUUID() + "@example.org",
+        password: randomUUID(),
+        name: "Tester",
+        city: "Bengaluru",
+        diet: "veg",
+        allergens: ["peanut"],
+        budget: 5000,
+        address: "Lake Road",
+      },
+    });
+    assert.ok(signup.ok());
+    await page.goto(url);
+
+    const language = page.getByLabel("Voice language");
+    assert.equal(await language.inputValue(), "en-IN");
+    await language.selectOption("hi-IN");
+    async function dictate() {
+      await button(page, "Dictate a message").click();
+      await button(page, "Start").click();
+      await page.waitForFunction(
+        () =>
+          document.querySelector<HTMLInputElement>(
+            '[aria-label="Message Genie"]',
+          )?.value,
+      );
+    }
+    await dictate();
+    assert.equal(
+      await page.locator("body").getAttribute("data-heard"),
+      "hi-IN",
+    );
+    assert.match(await page.getByLabel("Message Genie").inputValue(), /मूंगफली/);
+    assert.equal(await page.locator(".reply").count(), 0);
+    await button(page, "Send message").click();
+    await button(page, "Confirm order").waitFor();
+    await fits(page);
+    const response = page.waitForResponse((r) =>
+      r.url().endsWith("/voice/speak"),
+    );
+    await button(page, "Read aloud").click();
+    const wav = await (await response).body();
+    assert.equal(wav.toString("ascii", 0, 4), "RIFF");
+    assert.equal(wav.readUInt32LE(4), wav.length - 8);
+    assert.ok(wav.length > 10000);
+    await page.evaluate(() => (document.body.dataset.words = "हाँ"));
+    await dictate();
+    await button(page, "Send message").click();
+    await page.locator("dialog[open]").waitFor();
+    await page.keyboard.press("Escape");
+    assert.equal(
+      (await (await page.request.get(url + "/api/orders")).json()).orders
+        .length,
+      0,
+    );
+  } finally {
+    await browser.close();
+  }
+});

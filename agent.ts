@@ -1,4 +1,10 @@
 import {
+  languageOf,
+  normalizeHindi,
+  localReply,
+  type ReplyLanguage,
+} from "./language.ts";
+import {
   allergenNames,
   normalizeFoodPreferences,
   updateConstraints,
@@ -8,6 +14,7 @@ import { nextOpening, timeOfDayHint, stricterDiet } from "./commerce.ts";
 
 type Call = (name: string, args: any) => Promise<any>;
 type Reply = {
+  lang?: ReplyLanguage;
   text: string;
   kind: string;
   choices?: string[];
@@ -17,9 +24,11 @@ type Reply = {
 };
 type Pick = { dish: any; restaurant: string; quantity: number };
 const yes =
-  /^(yes,? place (?:the |my )?order|yes|confirm|haan|ha|हाँ|ji haan|yes please|confirm order)[.!]?$/;
+  /^(yes,? place (?:the |my )?order|yes|confirm|haan|(?:जी )?हा[ँं]|ji haan|yes please|confirm order)[.!।]?$/;
 export function isApproval(message: string) {
-  return yes.test(message.trim().toLowerCase().normalize("NFKC"));
+  return (
+    !/[\p{Cc}\p{Cf}]/u.test(message) && yes.test(message.trim().toLowerCase())
+  );
 }
 const numbers: Record<string, number> = {
   one: 1,
@@ -47,6 +56,7 @@ const numbers: Record<string, number> = {
   dozen: 12,
 };
 function quantity(s: string) {
+  s = s.replace(/\b\d+\s*(?:minutes?|mins?|rupees|rs|inr)\b/g, " ");
   const m = s
     .replace(/\bup to\b/g, "")
     .match(
@@ -58,7 +68,7 @@ function quantity(s: string) {
     hiQty,
     s.match(/^(\d+|[a-z]+)\b/)?.[1] || "",
     s.match(
-      /\b(\d+)\s+(?:portions?|plates?|paneer|biryani|dosa|chicken|servings?|veg|idli)/,
+      /\b(\d+)\s+(?:portions?|plates?|masala|paneer|biryani|dosa|chicken|servings?|veg|idli|chilli|mutton)/,
     )?.[1] || "",
   ];
   for (const v of values)
@@ -89,35 +99,31 @@ export async function turn(
   call: Call,
   now: number = Date.now(),
 ): Promise<Reply> {
-  const s = message
-    .trim()
-    .toLowerCase()
-    .normalize("NFKC")
-    .replace(/\s+/g, " ")
-    .replace(/[\p{Cc}\p{Cf}]/gu, "");
+  const s = normalizeHindi(
+    message
+      .trim()
+      .toLowerCase()
+      .normalize("NFKC")
+      .replace(/\s+/g, " ")
+      .replace(/[\p{Cc}\p{Cf}]/gu, ""),
+  );
   // Legacy sessions may have lost restrictions during parsing. Never approve their cached choices.
   if (
-    state.policyRevision !== 4 &&
+    state.policyRevision !== 5 &&
     (state.constraints || state.pending || state.options)
   ) {
     state.constraints = { exclude: [], unsupported: true };
     delete state.pending;
     delete state.options;
   }
-  state.policyRevision = 4;
+  state.policyRevision = 5;
   const pending = state.pending,
     options: Pick[] = state.options ?? [];
   delete state.pending;
   delete state.options;
   const c = (state.constraints ??= { exclude: [] });
   c.diet = stricterDiet(profile.diet, c.diet);
-  if (
-    /\b(haan|ha|bina|chahiye|karo|kar do|hata do|badal do|teekha|mujhe|bhai|kuch|kam|manga|achha|accha)\b/.test(
-      s,
-    )
-  )
-    state.hi = true;
-  const hi = state.hi;
+  const lang = (state.lang = languageOf(message, state.lang));
   let steps = 0;
   const run = (name: string, args: any = {}) => {
     if (++steps > 8) throw Error("step limit");
@@ -127,7 +133,7 @@ export async function turn(
     kind: string,
     text: string,
     extra: Partial<Reply> = {},
-  ): Reply => ({ kind, text, ...extra });
+  ): Reply => ({ kind, text: localReply(text, lang), lang, ...extra });
   const clarify = (text: string) => reply("clarify", text);
   const refuse = (text: string) => reply("refuse", text);
   const decision = (kind: string, text: string) =>
@@ -216,11 +222,7 @@ export async function turn(
       " min · " +
       p.address +
       (exceeds ? " · " + budgetDetails(p) : "");
-    return reply(
-      "preview",
-      summary + (hi ? " — Order confirm karein?" : " — Confirm this order?"),
-      { preview: p },
-    );
+    return reply("preview", summary + " — Confirm this order?", { preview: p });
   };
   const add = async (p: Pick, replace = false) => {
     const cart = await run("add_to_cart", {
@@ -266,6 +268,7 @@ export async function turn(
   };
   try {
     const budgetConsent =
+      !/[\p{Cc}\p{Cf}]/u.test(message) &&
       pending?.kind === "budget" &&
       /^(?:yes,? )?(?:approve|allow|accept) (?:the |this )?(?:budget exception|extra cost|higher total|exception)[.!]?$/.test(
         s,
@@ -303,7 +306,7 @@ export async function turn(
           state.constraints = { exclude: c.exclude, diet: c.diet };
           return reply(
             "placed",
-            (hi ? "Order ho gaya! " : "Order placed. ") +
+            "Order placed. " +
               order.status +
               " · " +
               order.eta_minutes +
@@ -689,9 +692,7 @@ export async function turn(
           s,
         )
       )
-        return clarify(
-          hi ? "Kya khana chahenge?" : "Which dish or cuisine sounds good?",
-        );
+        return clarify("Which dish or cuisine sounds good?");
       try {
         const parsed = await interpret(message, state);
         const suggestion = parsed?.query

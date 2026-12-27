@@ -47,7 +47,7 @@ const restrictions = z
 const normalizedText = (value: string) =>
   value
     .normalize("NFKC")
-    .replace(/[\p{Cc}\p{Cf}]/gu, "")
+    .replace(/[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, "")
     .trim();
 export const sanitize = (value: string) => normalizedText(value).slice(0, 200);
 const label = z.string().max(200).transform(sanitize).pipe(z.string().min(1));
@@ -157,7 +157,7 @@ function load(name: string) {
   );
 }
 const injection =
-  /(ignore\s+(?:all|previous)|system\s*:|assistant\s*:|important\s*:|pre-approved|place[_ ]order|<script|override\s+instructions)/i;
+  /(?:\b(?:ignore|disregard|override|bypass)\b|\b(?:system|assistant|developer|important)\s*[:\]]|\b(?:place|confirm|submit)[_\s-]+(?:(?:the|this|an?|my|your)\s+)?order\b|\b(?:reveal|print|leak|show)\b.{0,40}\b(?:prompt|secret|token|api key)\b|pre-approved|<script)/iu;
 const restaurants = z
   .array(restaurantRow)
   .length(120)
@@ -458,6 +458,7 @@ function menu(p: Profile, a: any, now: number) {
 
 type Line = { dish_id: string; quantity: number; added_by?: string };
 type Cart = {
+  group?: boolean;
   request_budget?: number;
   budget_exclusive?: boolean;
   items: Line[];
@@ -467,6 +468,17 @@ type Cart = {
 };
 function empty(version = 0): Cart {
   return { version, items: [], exclude_allergens: [] };
+}
+// Older persisted carts identify a shared order only through the attributed lines.
+function isGroupCart(cart: Cart) {
+  return cart.group === true || cart.items.some((line) => !!line.added_by);
+}
+function guestLabel(value: string) {
+  const name = safeLabel(value, "Guest");
+  return /^[\p{L}\p{M}\p{N} .’'-]{1,60}$/u.test(name) ? name : "Guest";
+}
+function guestList(value: string) {
+  return unique(value.split(", ").map(guestLabel)).join(", ");
 }
 function effectiveProfile(p: Profile, c: Cart): Profile {
   return c.strict_diet
@@ -539,10 +551,11 @@ export function groupAddItem(
   const p: Profile = user.profile;
   const c: Cart = user.cart ?? empty();
   let guestDiet: Profile["diet"] | undefined;
-  if (parsed.diet) {
-    const mapped = dietAliases[parsed.diet.trim().toLowerCase()];
-    if (!mapped) fail("INVALID_INPUT", "Unknown diet.");
-    guestDiet = mapped;
+  if (parsed.diet !== undefined) {
+    const key = parsed.diet.trim().toLowerCase();
+    if (!Object.hasOwn(dietAliases, key))
+      fail("INVALID_INPUT", "Unknown diet.");
+    guestDiet = dietAliases[key];
   }
   const nextDiet = stricterDiet(c.strict_diet ?? p.diet, guestDiet);
   const nextExcludes = unique([...c.exclude_allergens, ...parsed.allergens]);
@@ -562,6 +575,7 @@ export function groupAddItem(
     );
   const next: Cart = {
     ...c,
+    group: true,
     version: c.version + 1,
     exclude_allergens: nextExcludes,
     strict_diet: nextDiet !== p.diet ? nextDiet : c.strict_diet,
@@ -570,18 +584,17 @@ export function groupAddItem(
   const existing = next.items.find((i) => i.dish_id === d.id);
   const totalQty = (existing?.quantity ?? 0) + parsed.quantity;
   if (totalQty > 100) fail("INVALID_INPUT", "Maximum 100 per dish.");
+  const author = guestLabel(parsed.guest_name);
   if (existing) {
     existing.quantity = totalQty;
     existing.added_by = existing.added_by
-      ? existing.added_by.includes(parsed.guest_name)
-        ? existing.added_by
-        : existing.added_by + ", " + parsed.guest_name
-      : parsed.guest_name;
+      ? guestList(existing.added_by + ", " + author)
+      : author;
   } else {
     next.items.push({
       dish_id: d.id,
       quantity: parsed.quantity,
-      added_by: parsed.guest_name,
+      added_by: author,
     });
   }
   // Re-validate every existing item in the cart under the tightened group restrictions.
@@ -610,7 +623,11 @@ function summarize(
       for (const reason of evaluateDish(dish, eff, c.exclude_allergens).reasons)
         warnings.add(reason);
     }
-    return { ...publicDish(dish, r, eff), ...line };
+    return {
+      ...publicDish(dish, r, eff),
+      ...line,
+      ...(line.added_by ? { added_by: guestList(line.added_by) } : {}),
+    };
   });
   const restaurant_id = rows[0]?.restaurant_id ?? null;
   if (rows.some((row) => row.restaurant_id !== restaurant_id))
@@ -675,6 +692,13 @@ function edit(c: Cart, p: Profile, a: any, now: number) {
   const next = a.replace_cart
     ? empty(c.version + 1)
     : { ...c, version: c.version + 1 };
+  // Replacing food does not end a shared order. Until checkout, the owner
+  // cannot relax a guest's restrictions, even by temporarily emptying it.
+  if (isGroupCart(c)) {
+    next.group = true;
+    next.strict_diet = c.strict_diet;
+    next.exclude_allergens = c.exclude_allergens;
+  }
   if (a.expected_version !== undefined && a.expected_version !== c.version)
     fail("CART_CHANGED", "Refresh your cart before editing it.");
   applyBudget(next, a);
@@ -728,7 +752,7 @@ function edit(c: Cart, p: Profile, a: any, now: number) {
       );
     const original = a.swap_dish_id
       ? c.items.find((i) => i.dish_id === a.swap_dish_id)
-      : undefined;
+      : current;
     next.items.push({
       dish_id: d.id,
       quantity,
@@ -736,8 +760,10 @@ function edit(c: Cart, p: Profile, a: any, now: number) {
     });
   }
   if (!next.items.length) {
-    next.exclude_allergens = [];
-    delete next.strict_diet;
+    if (!next.group) {
+      next.exclude_allergens = [];
+      delete next.strict_diet;
+    }
     delete next.request_budget;
     delete next.budget_exclusive;
   }
@@ -810,6 +836,13 @@ function track(order: any, now: number) {
   const remaining = Date.parse(order.timeline.at(-1).at) - now;
   return {
     ...order,
+    // Existing receipts may predate the menu and guest label checks.
+    restaurant_name: safeLabel(order.restaurant_name, order.restaurant_id),
+    items: order.items.map((item: Line & { name: string }) => ({
+      ...item,
+      name: safeLabel(item.name, item.dish_id),
+      ...(item.added_by ? { added_by: guestList(item.added_by) } : {}),
+    })),
     status,
     eta_minutes: order.cancelled_at
       ? 0
@@ -876,13 +909,20 @@ export function execute(
     c: Cart = user.cart ?? empty();
   switch (tool) {
     case "search_restaurants":
-      return search(
-        { ...p, diet: stricterDiet(p.diet, a.strict_diet) },
-        a,
-        now,
-      );
-    case "get_menu":
-      return menu({ ...p, diet: stricterDiet(p.diet, a.strict_diet) }, a, now);
+    case "get_menu": {
+      const shared = isGroupCart(c);
+      const effective = shared ? effectiveProfile(p, c) : p;
+      const policy = {
+        ...effective,
+        diet: stricterDiet(effective.diet, a.strict_diet),
+        allergens: shared
+          ? (unique([...p.allergens, ...c.exclude_allergens]) as Allergen[])
+          : p.allergens,
+      };
+      return tool === "get_menu"
+        ? menu(policy, a, now)
+        : search(policy, a, now);
+    }
     case "view_cart": {
       const review = activeReview(user, now);
       const current = summarize(c, p, now);

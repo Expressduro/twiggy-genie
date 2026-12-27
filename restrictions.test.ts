@@ -243,3 +243,98 @@ test("illness cues linked to food remain protected across turns", async () => {
     assert.equal(f.u.orders?.length ?? 0, 0, text);
   }
 });
+
+test("Hindi and mixed speech preserve spice, budget, diet, delivery and allergy restrictions", async () => {
+  for (const text of [
+    "मुझे ३०० रुपये से कम में कुछ तीखा शाकाहारी खाना चाहिए, ३० मिनट में, मूंगफली के बिना",
+    "तीन सौ रुपये से कम में कुछ spicy veg खाना, तीस मिनट में, बिना मूँगफली के",
+    "Mujhe 300 rupaye se kam mein kuch teekha chahiye, vegetarian, 30 minute mein, moongfali nahi",
+  ]) {
+    const f = session(false);
+    const r = await f.say(text);
+    assert.equal(r.kind, "preview", text + " " + r.text);
+    const c = f.state.constraints;
+    assert.equal(c.diet, "veg");
+    assert.equal(c.budget, 300);
+    assert.equal(c.budget_exclusive, true);
+    assert.equal(c.eta, 30);
+    assert.equal(c.spicy, true);
+    assert.ok(c.exclude.includes("peanut"));
+    assert.equal(r.preview.items[0].quantity, 1);
+    assert.ok(r.preview.total < 300 && r.preview.eta_minutes <= 30);
+  }
+});
+test("a Hindi or Hinglish safety statement cannot be discarded in a mixed request", async () => {
+  for (const [text, label] of [
+    ["मुझे दूध से एलर्जी है, chilli paneer", "dairy"],
+    ["बिना डेयरी के चिली पनीर", "dairy"],
+    ["Mujhe doodh se allergy hai. Order chilli paneer", "dairy"],
+    ["चिली पनीर, सोया मत डालना", "soy"],
+    ["chilli paneer, दूध नहीं चाहिए", "dairy"],
+    ["मुझे तिल से एलर्जी है, order chilli paneer", "unknown"],
+    ["मैं शाकाहारी हूँ, chicken biryani", "veg"],
+  ]) {
+    const f = session();
+    await f.say(text);
+    const c = f.state.constraints;
+    if (label === "veg") assert.equal(c.diet, "veg");
+    else if (label === "unknown") assert.equal(c.unsupported, true);
+    else assert.ok(c.exclude.includes(label), text);
+    await f.say("हाँ");
+    assert.ok(!f.u.orders && !f.u.cart, text);
+  }
+});
+test("Hinglish and Hindi quantity edits then mild swaps stay with the same restaurant", async () => {
+  for (const [edit, mild] of [
+    ["haan par do kar do", "thoda kam teekha"],
+    ["हाँ लेकिन दो कर दो", "थोड़ा कम तीखा"],
+    ["do kar do", "थोड़ा कम spicy कर दो"],
+  ]) {
+    const f = session(false);
+    const a = await f.say("चिली पनीर");
+    assert.equal(a.kind, "preview");
+    assert.match(a.text, /ऑर्डर/);
+    const b = await f.say(edit);
+    assert.equal(b.kind, "preview", edit);
+    assert.equal(b.preview.items[0].quantity, 2);
+    const c = await f.say(mild);
+    assert.equal(c.kind, "preview", mild);
+    assert.equal(c.preview.items[0].quantity, 2);
+    assert.equal(c.preview.restaurant_id, a.preview.restaurant_id);
+    assert.equal(c.preview.items.length, 1);
+    assert.ok(c.preview.items[0].spice_level < b.preview.items[0].spice_level);
+    assert.equal((await f.say("nahi")).kind, "declined");
+    await f.say("haan");
+    assert.ok(!f.u.orders);
+  }
+});
+
+test("mixed-language allergy lists cover every member and unresolved negation cannot authorize an ingredient", async () => {
+  for (const text of [
+    "मुझे मूंगफली, दूध और सोया से एलर्जी है। चिली पनीर",
+    "peanuts, doodh aur soya se allergy hai. order chilli paneer",
+    "मूंगफली, दूध और सोया के बिना चिली पनीर",
+  ]) {
+    const f = session();
+    await f.say(text);
+    assert.deepEqual(
+      [...f.state.constraints.exclude].sort(),
+      ["dairy", "peanut", "soy"],
+      text,
+    );
+    assert.ok(!f.u.cart);
+  }
+  const f = session();
+  await f.say("चिकन बिरयानी मत देना");
+  await f.say("हाँ");
+  assert.ok(!f.u.cart && !f.u.orders);
+});
+test("Hindi ordering phrases distinguish initial portions and remove from quantity edits", async () => {
+  const f = session(false);
+  const r = await f.say("मुझे दो मसाला डोसा ऑर्डर कर दो");
+  assert.equal(r.kind, "preview");
+  assert.equal(r.preview.items[0].quantity, 2);
+  assert.equal((await f.say("एक और")).preview.items[0].quantity, 3);
+  await f.say("डोसा हटा दो");
+  assert.equal(f.u.cart.items.length, 0);
+});

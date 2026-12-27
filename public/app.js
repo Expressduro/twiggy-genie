@@ -1,3 +1,4 @@
+import { silence, dictation, readReply } from "./voice.js";
 const $ = (s) => document.querySelector(s);
 const page = $("#page"),
   tray = $("aside"),
@@ -46,6 +47,8 @@ let profile,
   messages,
   view,
   pending = false,
+  failedDraft = "",
+  muted = false,
   timer,
   epoch = 0,
   filters = {},
@@ -376,8 +379,9 @@ function showEntry(mode = "create", saved = {}) {
   $("#entry").replaceChildren(f);
 }
 function leave() {
-  window.speechSynthesis?.cancel();
+  silence();
   epoch++;
+  failedDraft = "";
   profile = null;
   cart = null;
   messages = [];
@@ -426,6 +430,7 @@ function nav() {
 }
 let events, refreshChatOrders;
 async function go(key) {
+  silence();
   if (pending && key === "Profile")
     throw Error("Please wait for Genie to finish.");
   refreshChatOrders = undefined;
@@ -434,7 +439,7 @@ async function go(key) {
   const id = ++epoch;
   nav();
   page.className = key;
-  page.replaceChildren(note("Loading…"));
+  page.replaceChildren(el("div", "skeleton", "Loading…"));
   page.scrollTop = 0;
   try {
     if (key === "Genie") chat();
@@ -487,6 +492,7 @@ async function settings(id) {
     )
       return;
     await api("profile", updated, "PUT");
+    groupLink = null;
     sessionEvents.postMessage("updated");
     profile = await api("profile");
     filters = {};
@@ -825,28 +831,15 @@ function bubble(m, last) {
     eyebrow("✦  Genie"),
     el("p", "message", m.text),
   );
-  if (last && !pending && window.speechSynthesis) {
+  if (last && !pending) {
     const listen = btn(
       "Read aloud",
-      () => {
-        const synth = window.speechSynthesis;
-        if (synth.speaking) {
-          synth.cancel();
-          return;
-        }
-        const voice =
-          synth.getVoices().find((v) => v.localService && v.lang === "en-IN") ??
-          synth
-            .getVoices()
-            .find((v) => v.localService && v.lang.startsWith("en"));
-        if (!voice) throw Error("No local English voice available.");
-        const utterance = new SpeechSynthesisUtterance(m.text);
-        utterance.voice = voice;
-        utterance.onend = utterance.onerror = () =>
-          (listen.textContent = "Read aloud");
-        listen.textContent = "Stop reading";
-        synth.speak(utterance);
-      },
+      () =>
+        readReply(
+          { ...m, text: node.querySelector(".message").textContent },
+          listen,
+          alertUser,
+        ),
       "link",
     );
     node.append(listen);
@@ -860,6 +853,32 @@ function bubble(m, last) {
       invoice(m.preview),
       note("Valid until " + stamp(m.preview.expires_at)),
     );
+    if (m.preview.items.every((x) => x.veg_type && x.allergens)) {
+      review.append(
+        el(
+          "details",
+          "why",
+          el("summary", "", "Why this pick?"),
+          ...m.preview.items.map((x) =>
+            note(
+              x.name +
+                " · " +
+                label(x.veg_type) +
+                (x.jain_friendly ? " · Jain" : "") +
+                " · Spice " +
+                x.spice_level +
+                "/5 · " +
+                x.eta_minutes +
+                " min · " +
+                (x.allergens.length
+                  ? "Contains " + x.allergens.map(label).join(", ")
+                  : "No listed allergens"),
+            ),
+          ),
+        ),
+      );
+    }
+    if (m.kind === "ack") review.classList.add("ack");
     if (last && !pending) {
       if (cart.version === m.preview.version && cart.items.length) {
         review.append(
@@ -1008,52 +1027,62 @@ function chat() {
       ),
     );
   }
-  if (pending) list.append(el("div", "working", "✦  Checking your request…"));
+  if (pending) {
+    const progress = el("div", "working", "✦  Checking your request…");
+    const pause = btn(
+      "Stop streaming",
+      () => {
+        muted = true;
+        progress.replaceWith(
+          note("Stream hidden. The request is still processing."),
+        );
+        pause.remove();
+      },
+      "link",
+    );
+    list.append(progress, pause);
+  }
   const msg = input("message", "text", "", {
     placeholder: "Ask Genie about food or your order…",
     autocomplete: "off",
     maxLength: 1000,
   });
   msg.setAttribute("aria-label", "Message Genie");
-  const f = form((v) => send(v.message), "composer");
+  const f = form(async (v) => {
+    if (msg.readOnly) return;
+    if (
+      msg.dataset.dictated &&
+      messages.at(-1)?.preview &&
+      !(await ask(
+        "Send this transcript?",
+        "“" +
+          v.message +
+          "” could confirm this order. Check the preview and wording carefully.",
+        "Send transcript",
+      ))
+    )
+      return;
+    return send(v.message);
+  }, "composer");
   const sendBtn = submit(icon("send"));
   sendBtn.setAttribute("aria-label", "Send message");
   sendBtn.disabled = msg.disabled = pending;
-  f.append(msg);
-  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (Speech) {
-    const mic = btn(
-      icon("voice"),
-      async () => {
-        if (
-          !(await ask(
-            "Start dictation?",
-            "Your browser may process audio online. Review the transcript before sending it to Genie.",
-            "Start",
-          ))
-        )
-          return;
-        window.speechSynthesis?.cancel();
-        const speech = new Speech();
-        speech.lang = "en-IN";
-        speech.onresult = (e) => {
-          msg.value = e.results[0][0].transcript;
+  if (failedDraft && !pending)
+    list.append(
+      btn(
+        "Review before retry",
+        () => {
+          msg.value = failedDraft;
           msg.focus();
-        };
-        speech.onerror = () =>
-          alertUser("Could not transcribe. Try typing instead.");
-        speech.onend = () => mic.classList.remove("listening");
-        speech.start();
-        mic.classList.add("listening");
-      },
-      "ghost",
+          failedDraft = "";
+        },
+        "link",
+      ),
     );
-    mic.disabled = pending;
-    mic.title = "Dictate with your browser. Review the text before sending.";
-    mic.setAttribute("aria-label", "Dictate a message");
-    f.append(mic);
-  }
+  f.append(msg);
+  const status = dictation({ msg, form: f, btn, el, ask, icon, pending });
   f.append(sendBtn);
+  if (status) f.append(status);
   page.replaceChildren(
     top,
     list,
@@ -1085,7 +1114,9 @@ function chat() {
 async function send(text) {
   text = text.trim();
   if (!text || pending) return;
-  window.speechSynthesis?.cancel();
+  silence();
+  failedDraft = "";
+  muted = false;
   pending = true;
   const expected_confirmation_id = messages.at(-1)?.preview?.confirmation_id;
   const expected_kind = expected_confirmation_id
@@ -1100,6 +1131,7 @@ async function send(text) {
       { message: text, expected_confirmation_id, expected_kind },
       "POST",
       (event) => {
+        if (muted) return;
         const working = $(".working");
         if (working && event.delta) {
           if (!working.dataset.streaming) {
@@ -1113,11 +1145,13 @@ async function send(text) {
             "✦  " + label(event.tool) + " · " + event.ms + " ms";
       },
     );
+    if (result.kind === "placed") groupLink = null;
     if (profile) messages.push(result);
   } catch (e) {
     alertUser(e);
     if (profile) {
       try {
+        if (!expected_confirmation_id) failedDraft = text;
         messages = (await api("chat")).messages;
       } catch {
         messages = [
@@ -1239,6 +1273,7 @@ async function discover(id) {
       () => menu(r.id),
       "card restaurant",
     );
+    b.dataset.closed = String(!r.is_open);
     grid.append(b);
   }
   page.append(
@@ -1276,7 +1311,7 @@ async function menu(rid) {
         "row item",
         col(
           el("strong", "", dish.name),
-          note(info.join(" · ")),
+          el("div", "dish-tags", ...info.map(badge)),
           dish.allergens.length
             ? note("Contains " + dish.allergens.map(label).join(", "))
             : null,
@@ -1332,14 +1367,20 @@ async function orders(id) {
       note(stamp(o.placed_at)),
       invoice(o),
     );
+    box.dataset.status = o.status;
     if (o.timeline?.length) {
       const timeline = el(
         "details",
         "",
         el("summary", "", "Delivery timeline"),
-        ...o.timeline.map((t) =>
-          row(el("strong", "", label(t.status)), note(stamp(t.at))),
-        ),
+        ...o.timeline.map((t) => {
+          const step = row(
+            el("strong", "", label(t.status)),
+            note(stamp(t.at)),
+          );
+          if (t.status === o.status) step.setAttribute("aria-current", "step");
+          return step;
+        }),
       );
       timeline.open = !["DELIVERED", "CANCELLED"].includes(o.status);
       box.append(timeline);

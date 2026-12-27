@@ -408,3 +408,127 @@ test("budget consent and a recap cannot place or regenerate the preview", async 
   );
   assert.ok(!f.user.orders?.length);
 });
+
+import { isApproval } from "./agent.ts";
+test("only unambiguous unmodified approvals authorize a preview", async () => {
+  for (const ok of [
+    "हाँ",
+    "हां।",
+    "जी हाँ",
+    "जी हां!",
+    "haan",
+    "yes please",
+    "confirm order",
+  ])
+    assert.ok(isApproval(ok), ok);
+  for (const text of [
+    "ha",
+    "ｙｅｓ",
+    "y\u200Bes",
+    "\uFEFFyes",
+    "हाँ लेकिन दो कर दो",
+    "जी हाँ?",
+    "haan nahi",
+    "हाँ, पर रुको",
+    "yes but remove one",
+  ]) {
+    assert.equal(isApproval(text), false, text);
+    const f = fixture();
+    await f.say("preview cart");
+    await f.say(text);
+    assert.ok(!f.calls.some((c) => c.name === "place_order"), text);
+  }
+});
+test("Hindi high-value confirmations, denial and tracking use the conversation language", async () => {
+  const f = fixture(2050);
+  assert.equal((await f.say("कार्ट का प्रीव्यू दिखाओ")).kind, "preview");
+  const ack = await f.say("जी हाँ");
+  assert.equal(ack.kind, "ack");
+  assert.match(ack.text, /दोबारा|फिर से/);
+  assert.equal((await f.say("नहीं।")).kind, "declined");
+  await f.say("हाँ");
+  assert.ok(!f.calls.some((c) => c.name === "place_order"));
+  await f.say("preview cart");
+  await f.say("हाँ");
+  const placed = await f.say("हां।");
+  assert.equal(placed.kind, "placed");
+  assert.match(placed.text, /ऑर्डर/);
+});
+
+test("leading time and price are not servings, and bina mirch stays mild", async () => {
+  const f = liveCart();
+  const order = await f.say(
+    "३० मिनट में कुछ तीखा शाकाहारी खाना चाहिए, ३०० रुपये से कम में",
+  );
+  assert.equal(order.kind, "preview");
+  assert.equal(order.preview.items[0].quantity, 1);
+  const second = liveCart();
+  const mild = await second.say("मसाला डोसा बिना मिर्च के");
+  assert.equal(second.state.constraints.spicy, false);
+  assert.ok(mild.preview.items.every((d: any) => d.spice_level <= 2));
+});
+
+test("voice transcription uses a single configured route, validates media and never forwards provider errors", async () => {
+  const { transcribe, canTranscribe } = await import("./voice.ts");
+  const old = process.env,
+    fetchImpl = globalThis.fetch;
+  try {
+    process.env = { ...old, GROQ_API_KEY: "" };
+    assert.equal(canTranscribe(), false);
+    process.env.LLM_API_KEY = "test-not-real";
+    process.env.LLM_BASE_URL = "https://example.org/v1";
+    assert.equal(canTranscribe(), false);
+    process.env.LLM_BASE_URL = "https://api.groq.com/openai/v1";
+    assert.equal(canTranscribe(), true);
+    process.env.GROQ_API_KEY = "test-not-real";
+    const audio = Buffer.alloc(1024);
+    globalThis.fetch = async (url, options) => {
+      assert.equal(
+        String(url),
+        "https://api.groq.com/openai/v1/audio/transcriptions",
+      );
+      assert.equal(options?.redirect, "error");
+      const form = options?.body as FormData;
+      assert.equal(form.get("model"), "whisper-large-v3-turbo");
+      assert.equal(form.get("language"), "hi");
+      return Response.json({ text: "  एक मसाला डोसा  " });
+    };
+    assert.equal(
+      await transcribe(audio, "audio/webm;codecs=opus", "hi-IN"),
+      "एक मसाला डोसा",
+    );
+    await assert.rejects(transcribe(audio, "text/html", "hi-IN"));
+    await assert.rejects(transcribe(Buffer.alloc(0), "audio/webm", "hi-IN"));
+    globalThis.fetch = async () => {
+      throw Error("test-not-real");
+    };
+    await assert.rejects(
+      transcribe(audio, "audio/webm", "en-IN"),
+      (error: Error) => !error.message.includes("test-not-real"),
+    );
+  } finally {
+    process.env = old;
+    globalThis.fetch = fetchImpl;
+  }
+});
+test("English and Hindi synthesis fix streaming WAV lengths and reject oversized input", async (t) => {
+  const { speak } = await import("./voice.ts");
+  const { spawnSync } = await import("node:child_process");
+  if (
+    spawnSync("espeak-ng", ["--version"], { windowsHide: true }).status !== 0
+  ) {
+    t.skip("eSpeak NG unavailable");
+    return;
+  }
+  for (const lang of ["hi-IN", "en-IN"] as const) {
+    const wav = await speak(
+      lang === "hi-IN" ? "क्या खाना चाहेंगे?" : "Which dish would you like?",
+      lang,
+    );
+    assert.equal(wav.toString("ascii", 0, 4), "RIFF");
+    assert.equal(wav.readUInt32LE(4), wav.length - 8);
+    assert.equal(wav.readUInt32LE(40), wav.length - 44);
+    assert.ok(wav.length > 5000);
+  }
+  await assert.rejects(speak("X".repeat(1501), "en-IN"));
+});

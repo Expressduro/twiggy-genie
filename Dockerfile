@@ -2,9 +2,10 @@ FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
+RUN apt-get update && apt-get install -y --no-install-recommends espeak-ng && rm -rf /var/lib/apt/lists/*
 COPY data/ ./data/
 COPY public/ ./public/
-COPY diagnostics.ts server.ts preferences.ts providers.ts agent.ts commerce.ts db.ts mcp.ts seed.ts schema.sql ./
+COPY voice.ts language.ts diagnostics.ts server.ts preferences.ts providers.ts agent.ts commerce.ts db.ts mcp.ts seed.ts schema.sql ./
 USER node
 ENV HOST=0.0.0.0 PORT=4180
 EXPOSE 4180

@@ -108,6 +108,7 @@ export function updateConstraints(s: string, c: FoodConstraints) {
     .split(/[.!]|\n/);
   let unsupported =
     Boolean(c.unsupported) ||
+    /\b(?:mat|nahi|parhez|allergi|allergywali)\b/.test(s) ||
     /\b(vegans?|plant[ ‐‑–—-]*based|halal|kosher|keto|meatless|meat free)\b/.test(
       s,
     );
