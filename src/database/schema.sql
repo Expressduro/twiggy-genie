@@ -23,5 +23,10 @@ CREATE TABLE IF NOT EXISTS twiggy.group_links(
  digest text PRIMARY KEY, owner uuid NOT NULL REFERENCES twiggy.accounts ON DELETE CASCADE,
  expires_at timestamptz NOT NULL, created_at timestamptz DEFAULT now());
 CREATE INDEX IF NOT EXISTS group_owner ON twiggy.group_links(owner);
+CREATE TABLE IF NOT EXISTS twiggy.chat_locks(
+ owner uuid PRIMARY KEY REFERENCES twiggy.accounts ON DELETE CASCADE,
+ locked_until timestamptz NOT NULL);
+CREATE TABLE IF NOT EXISTS twiggy.rate_limits(
+ bucket text PRIMARY KEY, hits int NOT NULL, reset_at timestamptz NOT NULL);
 
 ALTER TABLE twiggy.audit_log ADD COLUMN IF NOT EXISTS request_id uuid;

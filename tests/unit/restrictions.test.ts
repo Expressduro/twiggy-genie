@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { turn } from "./agent.ts";
-import { execute, makeProfile } from "./commerce.ts";
+import { turn } from "../../src/agent/agent.ts";
+import { execute, makeProfile } from "../../src/commerce/commerce.ts";
 function session(mumbai = true) {
   const profile = makeProfile({
     city: mumbai ? "Mumbai" : "Bengaluru",

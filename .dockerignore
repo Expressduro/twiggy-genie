@@ -1,7 +1,6 @@
 *
 !package.json
 !package-lock.json
-!*.ts
-!schema.sql
+!src/
 !data/
 !public/

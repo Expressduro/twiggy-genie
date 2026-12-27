@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { hindiForSpeech } from "./language.ts";
+import { hindiForSpeech } from "../commerce/language.ts";
 
 type Language = "hi-IN" | "en-IN";
 let speaking = 0,

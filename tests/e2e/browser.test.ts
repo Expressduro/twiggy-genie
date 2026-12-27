@@ -172,7 +172,7 @@ test("a paneer swap must not mutate a dosa cart or leave an approval pending", a
 });
 
 test("MCP exception needs a signed-in customer review of the exact cart", async () => {
-  const { connect } = await import("./mcp.ts");
+  const { connect } = await import("../../src/mcp/mcp.ts");
   const browser = await launch();
   try {
     const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });

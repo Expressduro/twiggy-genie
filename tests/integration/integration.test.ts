@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
-import { connect } from "./mcp.ts";
+import { connect } from "../../src/mcp/mcp.ts";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:4181";
 const profile = {

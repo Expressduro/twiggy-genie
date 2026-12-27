@@ -11,7 +11,7 @@ import {
   sanitize,
   groupAddItem,
   timeOfDayHint,
-} from "./commerce.js";
+} from "../../src/commerce/commerce.ts";
 
 const now = Date.parse("2026-01-08T19:00:00+05:30");
 const account = (profile = {}) =>
@@ -394,7 +394,7 @@ test("IST closure gives next opening and keeps dietary blocks effective", () => 
 });
 
 test("request limit boundary, failed swap and review rejection leave no order", async () => {
-  const { decideReview } = await import("./commerce.ts");
+  const { decideReview } = await import("../../src/commerce/commerce.ts");
   const u = account({ budget: 1000, diet: "veg" });
   const actor = { kind: "api", id: "one" };
   const call = (name: string, args: any = {}) =>
@@ -431,7 +431,8 @@ test("request limit boundary, failed swap and review rejection leave no order", 
   assert.equal(u.orders?.length ?? 0, 0);
 });
 test("readiness coalesces probes, backs off, and recovers without leaking the error", async () => {
-  const { readiness, errorCategory } = await import("./diagnostics.ts");
+  const { readiness, errorCategory } =
+    await import("../../src/shared/diagnostics.ts");
   let calls = 0,
     ms = 0;
   const check = readiness(
@@ -458,7 +459,7 @@ test("readiness coalesces probes, backs off, and recovers without leaking the er
 });
 
 test("review status stays private to its client and never outlives its cart", async () => {
-  const { decideReview } = await import("./commerce.ts");
+  const { decideReview } = await import("../../src/commerce/commerce.ts");
   const u = account({ budget: 200 });
   const client = { kind: "api", id: "A" },
     other = { kind: "api", id: "B" };
@@ -599,7 +600,7 @@ test("all 3000 raw dish IDs match independently computed menus under 32 restrict
   const raw = (file: string): any[] =>
     JSON.parse(
       readFileSync(
-        new URL("./data/" + file + ".json", import.meta.url),
+        new URL("../../data/" + file + ".json", import.meta.url),
         "utf8",
       ),
     );

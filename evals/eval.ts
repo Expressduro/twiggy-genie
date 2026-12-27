@@ -11,7 +11,7 @@ if (!["localhost", "127.0.0.1", "[::1]"].includes(base.hostname))
   );
 const read = (name: string) =>
   JSON.parse(
-    readFileSync(new URL("./data/" + name + ".json", import.meta.url), "utf8"),
+    readFileSync(new URL("../data/" + name + ".json", import.meta.url), "utf8"),
   );
 const intents: any[] = read("intents"),
   restaurants: any[] = read("restaurants"),
@@ -287,22 +287,22 @@ const summary = {
 const version = spawnSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" });
 const fingerprint = createHash("sha256");
 for (const path of [
-  "agent.ts",
-  "language.ts",
-  "voice.ts",
-  "providers.ts",
-  "preferences.ts",
-  "commerce.ts",
-  "eval.ts",
-  "evaluation-checks.ts",
-  "server.ts",
-  "diagnostics.ts",
-  "db.ts",
-  "mcp.ts",
-  "schema.sql",
-  "safety-eval.ts",
-  "conversation.test.ts",
-  "restrictions.test.ts",
+  "src/agent/agent.ts",
+  "src/commerce/language.ts",
+  "src/services/voice.ts",
+  "src/agent/providers.ts",
+  "src/commerce/preferences.ts",
+  "src/commerce/commerce.ts",
+  "evals/eval.ts",
+  "evals/evaluation-checks.ts",
+  "src/server.ts",
+  "src/shared/diagnostics.ts",
+  "src/database/db.ts",
+  "src/mcp/mcp.ts",
+  "src/database/schema.sql",
+  "evals/safety-eval.ts",
+  "tests/integration/conversation.test.ts",
+  "tests/unit/restrictions.test.ts",
   "data/intents.json",
   "data/restaurants.json",
   "data/dishes.json",

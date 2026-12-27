@@ -3,8 +3,8 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { z } from "zod";
-import { schemas } from "./commerce.ts";
-import { problem, service, fail } from "./db.ts";
+import { schemas } from "../commerce/commerce.ts";
+import { problem, service, fail } from "../database/db.ts";
 import type { Request, Response } from "express";
 
 const item = z.looseObject({

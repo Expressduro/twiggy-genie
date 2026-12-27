@@ -3,14 +3,18 @@ import {
   normalizeHindi,
   localReply,
   type ReplyLanguage,
-} from "./language.ts";
+} from "../commerce/language.ts";
 import {
   allergenNames,
   normalizeFoodPreferences,
   updateConstraints,
-} from "./preferences.ts";
+} from "../commerce/preferences.ts";
 import { interpret, weatherFor } from "./providers.ts";
-import { nextOpening, timeOfDayHint, stricterDiet } from "./commerce.ts";
+import {
+  nextOpening,
+  timeOfDayHint,
+  stricterDiet,
+} from "../commerce/commerce.ts";
 
 type Call = (name: string, args: any) => Promise<any>;
 type Reply = {

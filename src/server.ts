@@ -1,12 +1,12 @@
-import { speak, transcribe, canTranscribe } from "./voice.ts";
+import { speak, transcribe, canTranscribe } from "./services/voice.ts";
 import {
   diagnostic,
   identify,
   errorCategory,
   readiness,
   requestId,
-} from "./diagnostics.ts";
-import { weatherFor } from "./providers.ts";
+} from "./shared/diagnostics.ts";
+import { weatherFor } from "./agent/providers.ts";
 import express from "express";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
@@ -24,16 +24,20 @@ import {
   problem,
   clock,
   cleanup,
-} from "./db.ts";
+  acquireChatLock,
+  releaseChatLock,
+  isChatLocked,
+  pgRateLimitStore,
+} from "./database/db.ts";
 import {
   makeProfile,
   execute,
   groupAddItem,
   decideReview,
   stricterDiet,
-} from "./commerce.ts";
-import { handle, connect, caller } from "./mcp.ts";
-import { turn, isApproval } from "./agent.ts";
+} from "./commerce/commerce.ts";
+import { handle, connect, caller } from "./mcp/mcp.ts";
+import { turn, isApproval } from "./agent/agent.ts";
 
 const app = express(),
   port = Number(process.env.PORT || 4180);
@@ -58,12 +62,16 @@ if (production) {
   if (process.env.TEST_CLOCK) throw Error("Remove TEST_CLOCK from production");
 }
 const cookie = production ? "__Host-twiggy" : "twiggy";
-const limiter = (limit: number, byUser = false) =>
-  rateLimit({
+const sharedLimits = production || process.env.SHARED_RATE_LIMIT === "true";
+let limiterSeq = 0;
+const limiter = (limit: number, byUser = false) => {
+  const id = "rl" + ++limiterSeq;
+  return rateLimit({
     windowMs: 60000,
     limit,
     standardHeaders: "draft-7",
     legacyHeaders: false,
+    ...(sharedLimits ? { store: pgRateLimitStore(id, 60000) } : {}),
     ...(byUser
       ? {
           keyGenerator: (_req: express.Request, res: express.Response) =>
@@ -72,6 +80,7 @@ const limiter = (limit: number, byUser = false) =>
       : {}),
     message: { code: "RATE_LIMIT", message: "Please wait a minute and retry." },
   });
+};
 const test = process.env.NODE_ENV === "test";
 // Forwarded addresses are only authoritative behind a known proxy chain.
 const hops = process.env.TRUST_PROXY ?? "0";
@@ -500,7 +509,7 @@ app.get("/api/profile", async (_req, res) => {
 app.put("/api/profile", async (req, res) => {
   if (res.locals.kind === "api")
     throw fail("FORBIDDEN", "Change preferences in your account.", 403);
-  if (inFlightChats.has(res.locals.uid))
+  if (inFlightChats.has(res.locals.uid) || (await isChatLocked(res.locals.uid)))
     throw fail("BUSY", "A chat message is still processing.", 409);
   const profile = makeProfile(req.body);
   await transaction(async (c) => {
@@ -673,7 +682,7 @@ function retirePreviewSql(
         ),'[]'::jsonb)) END)`;
 }
 app.delete("/api/chat", async (_req, res) => {
-  if (inFlightChats.has(res.locals.uid))
+  if (inFlightChats.has(res.locals.uid) || (await isChatLocked(res.locals.uid)))
     throw fail("BUSY", "A chat message is still processing.", 409);
   await pool.query(
     `UPDATE twiggy.accounts SET chat='{}',state=${retirePreviewSql("chat #>> '{session,pending,preview,confirmation_id}'")} WHERE id=$1`,
@@ -704,6 +713,8 @@ app.post("/api/chat", limiter(test ? 1000 : 24, true), async (req, res) => {
     throw fail("BUSY", "A previous message is still processing.", 409);
   if (isEval ? activeEvalChats >= (test ? 6 : 4) : activeSessionChats >= 6)
     throw fail("BUSY", "Chat busy. Retry shortly.", 503);
+  if (!(await acquireChatLock(uid, 60)))
+    throw fail("BUSY", "A previous message is still processing.", 409);
   inFlightChats.add(uid);
   if (isEval) activeEvalChats++;
   else activeSessionChats++;
@@ -814,6 +825,7 @@ app.post("/api/chat", limiter(test ? 1000 : 24, true), async (req, res) => {
     inFlightChats.delete(uid);
     if (isEval) activeEvalChats--;
     else activeSessionChats--;
+    await releaseChatLock(uid);
   }
 });
 app.use((_req, _res, next) => next(fail("NOT_FOUND", "Not found.", 404)));

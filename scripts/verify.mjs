@@ -45,8 +45,13 @@ function run(...args) {
   const r = spawnSync(process.execPath, ["--import", "tsx", ...args], options);
   if (r.status !== 0) throw Error(args.join(" ") + " failed");
 }
-run("--test", "agent.test.ts", "commerce.test.ts", "restrictions.test.ts");
-run("seed.ts");
+run(
+  "--test",
+  "tests/unit/agent.test.ts",
+  "tests/unit/commerce.test.ts",
+  "tests/unit/restrictions.test.ts",
+);
+run("src/database/seed.ts");
 function runServer(clock, port, checks) {
   env.PORT = String(port);
   env.BASE_URL = "http://127.0.0.1:" + port;
@@ -56,7 +61,7 @@ function runServer(clock, port, checks) {
 async function start(checks) {
   const server = spawn(
     process.execPath,
-    ["--import", "tsx", "server.ts"],
+    ["--import", "tsx", "src/server.ts"],
     options,
   );
   try {
@@ -78,10 +83,14 @@ async function start(checks) {
   }
 }
 await runServer("2026-12-25T14:30:00Z", port + 1, () => {
-  run("safety-eval.ts");
-  run("--test", "conversation.test.ts");
+  run("evals/safety-eval.ts");
+  run("--test", "tests/integration/conversation.test.ts");
 });
 await runServer("2026-12-25T08:30:00Z", port, () => {
-  run("--test", "integration.test.ts", "browser.test.ts");
-  run("eval.ts");
+  run(
+    "--test",
+    "tests/integration/integration.test.ts",
+    "tests/e2e/browser.test.ts",
+  );
+  run("evals/eval.ts");
 });

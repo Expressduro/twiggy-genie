@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { turn } from "./agent.ts";
+import { turn } from "../../src/agent/agent.ts";
 
 function fixture(total = 310) {
   const state: any = {};
@@ -114,7 +114,7 @@ test("chat exclusions survive edits and unsafe changes stop preview", async () =
   );
 });
 
-import { execute, makeProfile } from "./commerce.ts";
+import { execute, makeProfile } from "../../src/commerce/commerce.ts";
 function liveCart() {
   const profile = makeProfile({
     diet: "veg",
@@ -240,7 +240,8 @@ test("natural avoidance clauses, compound unsupported allergens, mild spice and 
 });
 
 test("provider failover, fenced JSON, cooldown and city weather caching", async () => {
-  const { interpret, weatherFor } = await import("./providers.ts");
+  const { interpret, weatherFor } =
+    await import("../../src/agent/providers.ts");
   const env = process.env,
     original = globalThis.fetch;
   try {
@@ -295,7 +296,7 @@ test("provider failover, fenced JSON, cooldown and city weather caching", async 
 });
 
 test("empty content falls back without cooling a healthy model, explicit null stops routing", async () => {
-  const { interpret } = await import("./providers.ts");
+  const { interpret } = await import("../../src/agent/providers.ts");
   const env = process.env,
     original = globalThis.fetch;
   try {
@@ -409,7 +410,7 @@ test("budget consent and a recap cannot place or regenerate the preview", async 
   assert.ok(!f.user.orders?.length);
 });
 
-import { isApproval } from "./agent.ts";
+import { isApproval } from "../../src/agent/agent.ts";
 test("only unambiguous unmodified approvals authorize a preview", async () => {
   for (const ok of [
     "हाँ",
@@ -469,7 +470,8 @@ test("leading time and price are not servings, and bina mirch stays mild", async
 });
 
 test("voice transcription uses a single configured route, validates media and never forwards provider errors", async () => {
-  const { transcribe, canTranscribe } = await import("./voice.ts");
+  const { transcribe, canTranscribe } =
+    await import("../../src/services/voice.ts");
   const old = process.env,
     fetchImpl = globalThis.fetch;
   try {
@@ -512,7 +514,7 @@ test("voice transcription uses a single configured route, validates media and ne
   }
 });
 test("English and Hindi synthesis fix streaming WAV lengths and reject oversized input", async (t) => {
-  const { speak } = await import("./voice.ts");
+  const { speak } = await import("../../src/services/voice.ts");
   const { spawnSync } = await import("node:child_process");
   if (
     spawnSync("espeak-ng", ["--version"], { windowsHide: true }).status !== 0

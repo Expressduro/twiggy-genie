@@ -18,7 +18,7 @@ services:
       - no-new-privileges:true
     cap_drop: [ALL]
     restart: unless-stopped
-    command: ["sh","-c","node --import tsx seed.ts && exec node --import tsx server.ts"]
+    command: ["sh","-c","node --import tsx src/database/seed.ts && exec node --import tsx src/server.ts"]
   testdb:
     image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
     profiles: [test]

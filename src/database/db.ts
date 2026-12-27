@@ -1,8 +1,8 @@
-import { requestId, diagnostic, errorCategory } from "./diagnostics.ts";
+import { requestId, diagnostic, errorCategory } from "../shared/diagnostics.ts";
 import pg from "pg";
 import { readFileSync } from "node:fs";
 import { randomBytes, createHash } from "node:crypto";
-import { catalog, execute, schemas, type Actor } from "./commerce.ts";
+import { catalog, execute, schemas, type Actor } from "../commerce/commerce.ts";
 import { ZodError } from "zod";
 if (!process.env.DATABASE_URL) throw Error("Set DATABASE_URL");
 export const pool = new pg.Pool({
@@ -45,6 +45,8 @@ export async function seed() {
     );
     await c.query("DELETE FROM twiggy.tokens WHERE expires_at<now()");
     await c.query("DELETE FROM twiggy.group_links WHERE expires_at<now()");
+    await c.query("DELETE FROM twiggy.chat_locks WHERE locked_until<now()");
+    await c.query("DELETE FROM twiggy.rate_limits WHERE reset_at<now()");
   });
 }
 export async function cleanup() {
@@ -53,6 +55,63 @@ export async function cleanup() {
   );
   await pool.query("DELETE FROM twiggy.tokens WHERE expires_at<now()");
   await pool.query("DELETE FROM twiggy.group_links WHERE expires_at<now()");
+  await pool.query("DELETE FROM twiggy.chat_locks WHERE locked_until<now()");
+  await pool.query("DELETE FROM twiggy.rate_limits WHERE reset_at<now()");
+}
+export async function acquireChatLock(uid: string, seconds = 60) {
+  const { rowCount } = await pool.query(
+    `INSERT INTO twiggy.chat_locks(owner,locked_until) VALUES($1,now()+$2*interval '1 second')
+     ON CONFLICT(owner) DO UPDATE SET locked_until=excluded.locked_until
+     WHERE twiggy.chat_locks.locked_until<=now()`,
+    [uid, seconds],
+  );
+  return Boolean(rowCount);
+}
+export async function releaseChatLock(uid: string) {
+  await pool
+    .query("DELETE FROM twiggy.chat_locks WHERE owner=$1", [uid])
+    .catch(() => {});
+}
+export async function isChatLocked(uid: string) {
+  const { rowCount } = await pool.query(
+    "SELECT 1 FROM twiggy.chat_locks WHERE owner=$1 AND locked_until>now()",
+    [uid],
+  );
+  return Boolean(rowCount);
+}
+export function pgRateLimitStore(prefix: string, windowMs: number) {
+  return {
+    async increment(key: string) {
+      const bucket = prefix + ":" + key;
+      const {
+        rows: [row],
+      } = await pool.query(
+        `INSERT INTO twiggy.rate_limits(bucket,hits,reset_at)
+         VALUES($1,1,now()+$2*interval '1 millisecond')
+         ON CONFLICT(bucket) DO UPDATE SET
+           hits = CASE WHEN twiggy.rate_limits.reset_at <= now() THEN 1 ELSE twiggy.rate_limits.hits + 1 END,
+           reset_at = CASE WHEN twiggy.rate_limits.reset_at <= now() THEN now()+$2*interval '1 millisecond' ELSE twiggy.rate_limits.reset_at END
+         RETURNING hits,reset_at`,
+        [bucket, windowMs],
+      );
+      return { totalHits: Number(row.hits), resetTime: new Date(row.reset_at) };
+    },
+    async decrement(key: string) {
+      await pool
+        .query(
+          "UPDATE twiggy.rate_limits SET hits=GREATEST(0,hits-1) WHERE bucket=$1",
+          [prefix + ":" + key],
+        )
+        .catch(() => {});
+    },
+    async resetKey(key: string) {
+      await pool
+        .query("DELETE FROM twiggy.rate_limits WHERE bucket=$1", [
+          prefix + ":" + key,
+        ])
+        .catch(() => {});
+    },
+  };
 }
 export const digest = (s: string) =>
   createHash("sha256").update(s).digest("hex");

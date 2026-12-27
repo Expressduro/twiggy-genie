@@ -88,3 +88,10 @@ English uses a local browser voice if available. For Hindi or missing English vo
 Browser recognition is primary. After a failure or on browsers without recognition the user can consent to recording a short clip with MediaRecorder. POST /api/voice/transcribe takes a session, a supported audio type and at most 1 MiB. A fixed Groq endpoint receives the audio and locale. Twiggy keeps no recording. Both voice routes are rate limited with at most three concurrent requests per operation per process. Recognition only fills a draft. A pending preview triggers a further dialog before sending dictated text. Saved restrictions remain important because speech can omit words. Stopping streamed display leaves in-flight work running. Retry restores an editable draft and never silently replays an order.
 
 Group links retire at checkout or profile reset. Guest adds recheck the link after locking the account. Shared restrictions survive replacement and temporarily empty carts. Names and labels are treated as untrusted data. The simulator timeline indicates states only, with no GPS position.
+
+
+## Modular Layout & Multi-Instance Vercel Coordination
+
+The codebase is organized as a modular monolith under `src/` (`server.ts`, `commerce/`, `agent/`, `mcp/`, `services/`, `database/`, `shared/`), with test suites separated under `tests/` (`unit/`, `integration/`, `e2e/`), evaluations under `evals/`, and verification orchestration under `scripts/verify.mjs`.
+
+For container platforms such as Vercel Container Runtime that scale to zero or run multiple concurrent replicas, per-user chat turn exclusivity uses an expiring PostgreSQL lock table (`twiggy.chat_locks`) acquired outside any open transaction, and production rate limiting uses a shared PostgreSQL store (`twiggy.rate_limits`). Both tables are pruned during `seed()` and periodic `cleanup()`.

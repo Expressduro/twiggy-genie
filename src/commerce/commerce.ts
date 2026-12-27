@@ -153,7 +153,10 @@ const dishRow = z.strictObject({
 });
 function load(name: string) {
   return JSON.parse(
-    readFileSync(new URL("./data/" + name + ".json", import.meta.url), "utf8"),
+    readFileSync(
+      new URL("../../data/" + name + ".json", import.meta.url),
+      "utf8",
+    ),
   );
 }
 const injection =

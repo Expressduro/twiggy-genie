@@ -3,15 +3,15 @@
   "version": "1.0.0",
   "description": "Twiggy Genie ordering service and MCP server",
   "scripts": {
-    "start": "node --env-file-if-exists=.env --import tsx server.ts",
-    "seed": "node --env-file-if-exists=.env --import tsx seed.ts",
+    "start": "node --env-file-if-exists=.env --import tsx src/server.ts",
+    "seed": "node --env-file-if-exists=.env --import tsx src/database/seed.ts",
     "dev": "npm run seed && npm start",
-    "test": "node --import tsx --test commerce.test.ts agent.test.ts restrictions.test.ts",
-    "integration": "node --env-file-if-exists=.env.test --import tsx --test integration.test.ts browser.test.ts",
-    "eval": "node --import tsx eval.ts",
+    "test": "node --import tsx --test tests/unit/commerce.test.ts tests/unit/agent.test.ts tests/unit/restrictions.test.ts",
+    "integration": "node --env-file-if-exists=.env.test --import tsx --test tests/integration/integration.test.ts tests/e2e/browser.test.ts",
+    "eval": "node --import tsx evals/eval.ts",
     "typecheck": "tsc --noEmit",
-    "lint": "prettier --check *.ts public/*.js public/*.css public/*.html",
-    "verify": "node verify.mjs"
+    "lint": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\" \"evals/**/*.ts\" \"scripts/*.mjs\" \"public/*.js\" \"public/*.css\" \"public/*.html\"",
+    "verify": "node scripts/verify.mjs"
   },
   "type": "module",
   "dependencies": {

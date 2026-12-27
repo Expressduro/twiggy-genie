@@ -107,3 +107,42 @@ Direct REST endpoints and authentication are implemented in server.ts. Check /he
 - [Swiggy MCP Food Reference](https://mcp.swiggy.com/builders/docs/start/what-is-swiggy-mcp/) — Tool naming and discovery-to-order workflow inspiration.
 - [CaMeL (Defeating Prompt Injections by Design)](https://arxiv.org/abs/2503.18813) — Principle that untrusted data never drives control flow.
 - [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) — Argon2id configuration baseline.
+
+
+## Project Structure
+
+```text
+twiggy-genie/
+├── src/
+│   ├── server.ts               # Express API, auth, SSE, voice & group routes
+│   ├── commerce/               # commerce.ts, preferences.ts, language.ts
+│   ├── agent/                  # agent.ts, providers.ts (Groq -> Gemini -> OpenRouter :free)
+│   ├── mcp/                    # mcp.ts (8 stateless Streamable HTTP tools + SDK client)
+│   ├── services/               # voice.ts (Groq Whisper STT + eSpeak NG TTS)
+│   ├── database/               # db.ts, schema.sql, seed.ts (Postgres locks & shared rate limits)
+│   └── shared/                 # diagnostics.ts
+├── tests/
+│   ├── unit/                   # agent.test.ts, commerce.test.ts, restrictions.test.ts
+│   ├── integration/            # integration.test.ts, conversation.test.ts
+│   └── e2e/                    # browser.test.ts (Playwright desktop + mobile)
+├── evals/                      # eval.ts, safety-eval.ts, evaluation-checks.ts
+├── scripts/                    # verify.mjs
+├── public/                     # Frontend UI (app.js, theme.js, voice.js, style.css, SVGs)
+├── data/                       # Competition dataset (120 restaurants, 3,000 dishes, 40 intents)
+├── docs/                       # SPEC.md, DATASET.md, EVAL_LOG.md, screenshots, eval results
+├── Dockerfile                  # Hardened Node 24 + eSpeak NG non-root container
+├── compose.yaml                # Local web + isolated testdb
+└── vercel.json                 # Vercel Container Runtime configuration
+```
+
+## Deploying on Vercel (Container Runtime)
+
+1. Seed your production Neon Postgres database once:
+   ```powershell
+   $env:DATABASE_URL = Read-Host "Neon database URL" -MaskInput
+   node --import tsx src/database/seed.ts
+   Remove-Item Env:DATABASE_URL
+   ```
+2. Push this repository to a public GitHub repo and import it into Vercel (`Framework Preset: Container` via `vercel.json`).
+3. Set production environment variables: `NODE_ENV=production`, `DATABASE_URL`, `PORT=4180`, `HOST=0.0.0.0`, `PUBLIC_ORIGIN=https://<your-domain>`, `TRUST_PROXY=1`, `SIM_SPEED=1`, `LIVE_WEATHER=true`, `LLM_BASE_URL=https://api.groq.com/openai/v1`, `LLM_MODEL=openai/gpt-oss-20b`, `LLM_API_KEY`, `GROQ_API_KEY`, `GROQ_MODEL_FAST=openai/gpt-oss-20b`.
+4. In production, chat turn locks (`twiggy.chat_locks`) and rate limits (`twiggy.rate_limits`) coordinate through PostgreSQL so multi-instance Vercel containers stay consistent across scale-to-zero and concurrent traffic.

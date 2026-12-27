@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { centres } from "./commerce.ts";
+import { centres } from "../commerce/commerce.ts";
 
 const suggestion = z.strictObject({
   query: z
