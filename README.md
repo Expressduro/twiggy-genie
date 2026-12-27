@@ -34,7 +34,7 @@ npm run verify
 docker compose stop testdb
 ```
 
-The test database is temporary. Docker chooses an available loopback port and verify discovers it using Docker Compose. To pin the port set TEST_DB_PORT before starting testdb. Use a current Compose version with optional env_file support. Tests use separate fixed-clock servers on 4182 and 4183 and Chrome on Windows. On Linux use npx playwright install --with-deps chromium. Set TEST_DB_PASSWORD in the shell for both Compose and verify to override the default. For an existing dedicated local database supply TEST_DATABASE_URL without query parameters. Verify ignores the application DATABASE_URL. The verify command seeds, checks 44 unit tests, 11 independent safety checks and 31 conversation, browser and filter tests at 20:00 IST on port 4183, and 11 integration/browser cases at 14:00 IST, then runs the 40-intent evaluation three times. npm run eval alone expects a running isolated server at BASE_URL, default http://127.0.0.1:4181. The test harness never resets the Neon database.
+The test database is temporary. Docker chooses an available loopback port and verify discovers it using Docker Compose. To pin the port set TEST_DB_PORT before starting testdb. Use a current Compose version with optional env_file support. Tests use separate fixed-clock servers on 4182 and 4183 and Chrome on Windows. On Linux use npx playwright install --with-deps chromium. Set TEST_DB_PASSWORD in the shell for both Compose and verify to override the default. For an existing dedicated local database supply TEST_DATABASE_URL without query parameters. Verify ignores the application DATABASE_URL. The verify command seeds, checks 46 unit tests, 11 independent safety checks and 31 conversation, browser and filter tests at 20:00 IST on port 4183, and 11 integration/browser cases at 14:00 IST, then runs the 40-intent evaluation three times. npm run eval alone expects a running isolated server at BASE_URL, default http://127.0.0.1:4181. The test harness never resets the Neon database.
 
 | Measure | Delivered local test |
 |---|---:|
@@ -77,6 +77,12 @@ The saved budget stays on your account. A request such as “under ₹300” is 
 If either limit is exceeded, ask the customer before calling preview_order with accept_over_budget. Present that preview. A linked account using a profile API token must approve the specific preview on the signed-in website when requires_website_approval is true. Open Cart and select Approve for the displayed total. The website allows withdrawing approval until placement. Return to the assistant and confirm placement with the same preview ID. Approval expires after five minutes. Changing the cart or replacing the preview invalidates approval. Existing previews from older releases should be regenerated. Genie handles the two steps in chat. Evaluation tokens have no website sign-in and the client remains responsible for human confirmation. Above ₹2,000 the additional high-value acknowledgement still applies.
 
 For a same-restaurant swap, read view_cart and get_menu, then call add_to_cart once with mode set, swap_dish_id holding the old ID, dish_id holding the new ID, expected_version from the cart, and unchanged quantity. A failed swap leaves the original cart intact.
+
+### Assistant checkout guidance
+
+Restart your client or reconnect to refresh the eight tool definitions. Cart mutations already return the current cart. Follow the returned checkout_action and next_step. At ask_budget, stop and request a budget exception without changing the limit. At wait_for_website, show the preview and wait. When the customer returns, call view_cart once with the original linked token. Only that token can see the pending or approved website status. An approved review still needs the customer's placement confirmation. Use the original preview ID. An identical linked exception preview preserves the original deadline. A changed cart needs a new review.
+
+Genie understands “approve the budget exception” separately from “place the order”. Asking to see the final cart keeps an unchanged, unexpired Genie preview. “Reduce it to one” creates a new review for the edited quantity.
 
 ## Deployment checks
 

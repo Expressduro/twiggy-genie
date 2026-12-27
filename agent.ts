@@ -265,7 +265,12 @@ export async function turn(
     });
   };
   try {
-    if (isApproval(message)) {
+    const budgetConsent =
+      pending?.kind === "budget" &&
+      /^(?:yes,? )?(?:approve|allow|accept) (?:the |this )?(?:budget exception|extra cost|higher total|exception)[.!]?$/.test(
+        s,
+      );
+    if (isApproval(message) || budgetConsent) {
       if (
         s.includes("place") &&
         !["budget", "preview", "ack"].includes(pending?.kind)
@@ -415,6 +420,32 @@ export async function turn(
       return clarify("Please specify a positive delivery time and budget.");
     if (/\b(view|show|what.s in)\b.*\bcart\b/.test(s)) {
       const cart = await run("view_cart");
+      // A read-only recap of a still-valid preview doesn't require a new token.
+      if (
+        pending?.kind === "preview" &&
+        /^(?:please )?(?:view|show)(?: me)? (?:the |my )?(?:final )?cart[.!?]?$/.test(
+          s,
+        ) &&
+        Date.parse(pending.preview.expires_at) > now &&
+        pending.preview.version === cart.version &&
+        pending.preview.total === cart.total &&
+        !cart.warnings?.length &&
+        cart.items.every(fits)
+      ) {
+        state.pending = pending;
+        return reply(
+          "preview",
+          cart.items.map((i: any) => i.quantity + " × " + i.name).join(", ") +
+            " · ₹" +
+            cart.total +
+            " · " +
+            budgetDetails(cart) +
+            " · " +
+            cart.eta_minutes +
+            " min. Confirm this order?",
+          { preview: pending.preview },
+        );
+      }
       if (
         pending?.kind === "budget" &&
         cart.version === pending.version &&
@@ -499,7 +530,7 @@ export async function turn(
       return await inspect(cart);
     }
     const isEdit =
-      /\b(make (?:it|that)|change (?:it )?to|set (?:it )?to|quantity|swap|replace|less spicy|more spicy|spicier|remove|add one more|ek aur|hata do|badal do|kar do)\b/.test(
+      /\b(make (?:it|that)|(?:reduce|cut|bring|drop) (?:it |that |the quantity )?(?:back )?(?:down )?to (?=(?:\d+|one|two|three)(?:[.!?]|$| portions?\b| plates?\b))|change (?:it )?to|set (?:it )?to|quantity|swap|replace|less spicy|more spicy|spicier|remove|add one more|ek aur|hata do|badal do|kar do)\b/.test(
         s,
       );
     const explicitZero =

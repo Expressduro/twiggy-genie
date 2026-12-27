@@ -88,6 +88,12 @@ test("MCP schema snapshot, typed results, ownership and complete order lifecycle
     assert.equal(typeof tool.annotations?.destructiveHint, "boolean");
   }
   const edit = tools.find((t) => t.name === "add_to_cart")!;
+  for (const t of tools.filter((t) =>
+    ["add_to_cart", "view_cart", "preview_order"].includes(t.name),
+  )) {
+    for (const k of ["checkout_action", "next_step", "website_approval"])
+      assert.ok(Object.hasOwn(t.outputSchema?.properties ?? {}, k));
+  }
   const previewSchema = tools.find((t) => t.name === "preview_order")!;
   for (const key of [
     "expected_version",
@@ -105,7 +111,7 @@ test("MCP schema snapshot, typed results, ownership and complete order lifecycle
   // Includes static tool prose, input and output schema, and all annotations.
   assert.equal(
     createHash("sha256").update(JSON.stringify(tools)).digest("hex"),
-    "9672647acbfc8fa21915d6aaf2aa032b61aa7b7890106342ebc842aec1a43ef1",
+    "043c08a91d7411576147915f239d7bed7f9e7b41c3c5f336796e01bb71eaf8a0",
   );
   async function call(
     client: typeof alice,

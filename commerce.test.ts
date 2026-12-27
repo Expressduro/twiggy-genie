@@ -456,3 +456,30 @@ test("readiness coalesces probes, backs off, and recovers without leaking the er
   assert.equal(calls, 2);
   assert.equal(errorCategory(Error("secret")), "UNCLASSIFIED");
 });
+
+test("review status stays private to its client and never outlives its cart", async () => {
+  const { decideReview } = await import("./commerce.ts");
+  const u = account({ budget: 200 });
+  const client = { kind: "api", id: "A" },
+    other = { kind: "api", id: "B" };
+  execute(u, "add_to_cart", add, now, client);
+  const args = { accept_over_budget: true };
+  const preview = execute(u, "preview_order", args, now, client);
+  const view = (actor: typeof client, time = now) =>
+    execute(u, "view_cart", {}, time, actor);
+  assert.equal(view(client).website_approval, "pending");
+  assert.equal(view(other).website_approval, undefined);
+  assert.equal(view(client, now + 300000).website_approval, undefined);
+  const retry = execute(u, "preview_order", args, now + 12000, client);
+  assert.equal(retry.expires_at, preview.expires_at);
+  assert.equal(retry.confirmation_id, preview.confirmation_id);
+  decideReview(u, preview.confirmation_id, true, now + 13000);
+  assert.equal(view(client, now + 14000).website_approval, "approved");
+  assert.equal(view(other, now + 14000).website_approval, undefined);
+  decideReview(u, preview.confirmation_id, false, now + 15000);
+  assert.equal(view(client, now + 16000).website_approval, undefined);
+  const next = execute(u, "preview_order", args, now + 17000, client);
+  assert.notEqual(next.confirmation_id, preview.confirmation_id);
+  execute(u, "add_to_cart", { ...add, quantity: 2 }, now + 18000, client);
+  assert.equal(view(client, now + 19000).website_approval, undefined);
+});

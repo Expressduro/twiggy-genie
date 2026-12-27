@@ -195,6 +195,10 @@ test("MCP exception needs a signed-in customer review of the exact cart", async 
     ).json();
     const client = await connect(url, token);
     try {
+      assert.match(
+        client.getInstructions() ?? "",
+        /Never infer placement consent/,
+      );
       const call = async (name: string, args: any = {}, err?: string) => {
         const r: any = await client.callTool({ name, arguments: args });
         if (err) {
@@ -211,6 +215,7 @@ test("MCP exception needs a signed-in customer review of the exact cart", async 
         budget: 300,
         budget_exclusive: true,
       });
+      assert.equal(first.checkout_action, "preview");
       assert.equal(first.profile_budget, 1000);
       assert.equal(first.total, 272);
       const initial = await call("preview_order");
@@ -220,6 +225,8 @@ test("MCP exception needs a signed-in customer review of the exact cart", async 
         quantity: 2,
         mode: "set",
       });
+      assert.equal(two.checkout_action, "ask_budget");
+      assert.match(two.next_step, /₹244/);
       await call("preview_order", {}, "OVER_BUDGET");
       const swap = {
         dish_id: "D2118",
@@ -251,6 +258,11 @@ test("MCP exception needs a signed-in customer review of the exact cart", async 
       );
       const preview = await call("preview_order", { accept_over_budget: true });
       assert.equal(preview.requires_website_approval, true);
+      assert.equal(preview.checkout_action, "wait_for_website");
+      const current = await call("view_cart");
+      assert.equal(current.website_approval, "pending");
+      assert.equal(current.checkout_action, "wait_for_website");
+      assert.equal(current.confirmation_id, undefined);
       const args = { confirmation_id: preview.confirmation_id };
       await call("place_order", args, "WEBSITE_APPROVAL_REQUIRED");
       const forged = await fetch(url + "/api/cart/approval", {
@@ -273,11 +285,22 @@ test("MCP exception needs a signed-in customer review of the exact cart", async 
       const orders = async () =>
         (await (await p.request.get(url + "/api/orders")).json()).orders;
       assert.equal((await orders()).length, 0);
+      const reviewed = await call("view_cart");
+      assert.equal(reviewed.website_approval, "approved");
+      assert.equal(reviewed.checkout_action, "ask_confirmation");
+      const repeated = await call("preview_order", {
+        accept_over_budget: true,
+      });
+      assert.equal(repeated.confirmation_id, preview.confirmation_id);
+      assert.equal(repeated.expires_at, preview.expires_at);
+      assert.equal(repeated.website_approval, "approved");
+      assert.equal(repeated.requires_website_approval, false);
       const placed = await call("place_order", args);
       assert.equal(placed.status, "PLACED");
       assert.equal((await orders()).length, 1);
       await call("place_order", args, "CONFIRMATION_INVALID");
       const empty = await call("view_cart");
+      assert.equal(empty.checkout_action, "empty");
       assert.equal(empty.budget, 1000);
       assert.equal(empty.request_budget, null);
     } finally {

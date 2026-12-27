@@ -654,7 +654,7 @@ function protectRequestLimit(
     fail(
       "BUDGET_CHANGED",
       "The cart has a stricter request limit.",
-      "Keep the original limit. Ask for a budget exception before previewing a higher total.",
+      "Do not change the limit. Stop and ask about the exception. Once approved, omit budget and send accept_over_budget=true to preview_order.",
     );
 }
 function applyBudget(
@@ -885,8 +885,21 @@ export function execute(
       return menu({ ...p, diet: stricterDiet(p.diet, a.strict_diet) }, a, now);
     case "view_cart": {
       const review = activeReview(user, now);
+      const current = summarize(c, p, now);
+      const sameClient =
+        actor?.kind === "api" &&
+        review &&
+        review.external_token === actor.id &&
+        review.hash === seal(p, c, current);
       return {
-        ...summarize(c, p, now),
+        ...current,
+        ...(sameClient
+          ? {
+              website_approval: review.approved_at ? "approved" : "pending",
+              expires_at: iso(review.expires),
+              requires_high_value_ack: current.total_paise > 200000,
+            }
+          : {}),
         ...(review && actor?.kind === "session"
           ? {
               assistant_review: {
@@ -954,17 +967,35 @@ export function execute(
           "Ask for a budget exception or reduce the cart. Approval to preview is not approval to place.",
         );
       const external = exceeds && actor?.kind === "api";
+      const fingerprint = seal(p, previewCart, summary);
+      // An assistant can retry a preview after a lost response. Preserve only
+      // the same linked token's unchanged review, including its original expiry.
+      const existing = external ? activeReview(user, now) : undefined;
+      const reuse =
+        existing &&
+        existing.external_token === actor?.id &&
+        existing.hash === fingerprint
+          ? existing
+          : undefined;
+      const approved = !!reuse?.approved_at;
       const result = {
         ...summary,
-        confirmation_id: randomUUID(),
-        expires_at: iso(now + 300000),
+        confirmation_id: reuse?.id ?? randomUUID(),
+        expires_at: iso(reuse?.expires ?? now + 300000),
         address: p.address,
         requires_high_value_ack: summary.total_paise > 200000,
-        requires_website_approval: external,
-        next_step: external
-          ? "Show this preview. Ask the customer to approve it in Twiggy Cart, then wait for explicit placement instructions."
-          : "Show the preview and wait for a separate confirmation before placing.",
+        requires_website_approval: external && !approved,
+        website_approval: external
+          ? approved
+            ? "approved"
+            : "pending"
+          : "not_required",
+        next_step:
+          external && !approved
+            ? "Show this preview. Ask the customer to approve it in Twiggy Cart, then wait for explicit placement instructions."
+            : "Show the preview and wait for a separate confirmation before placing.",
       };
+      if (reuse) return result;
       user.cart = previewCart;
       // Keep only the newest external review. A declined review must not revive an older one.
       user.confirmations =
@@ -977,7 +1008,7 @@ export function execute(
           id: result.confirmation_id,
           expires: now + 300000,
           version: c.version,
-          hash: seal(p, previewCart, summary),
+          hash: fingerprint,
           budget: summary.budget,
           ...(external ? { external_token: actor.id } : {}),
           used_at: null,
@@ -1013,7 +1044,7 @@ export function execute(
         fail(
           "WEBSITE_APPROVAL_REQUIRED",
           "This amount needs approval in the signed-in Twiggy cart.",
-          "Wait for the customer to approve the current preview on the website. Do not regenerate it.",
+          "Stop. Ask the customer to approve this preview in Twiggy Cart. After they return, check view_cart once. Never probe approval by attempting placement.",
         );
       if (summary.total_paise > 200000 && !a.high_value_ack)
         fail(

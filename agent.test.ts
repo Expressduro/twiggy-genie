@@ -365,3 +365,46 @@ test("a budget exception only opens review and a second yes places", async () =>
   assert.equal((await f.say("yes")).kind, "placed");
   assert.equal(f.user.orders.length, 1);
 });
+
+test("budget consent and a recap cannot place or regenerate the preview", async () => {
+  const profile = makeProfile({
+    diet: "veg",
+    allergens: ["peanut"],
+    city: "Bengaluru",
+    budget: 1000,
+  });
+  const user: any = { profile },
+    state = {};
+  const at = Date.parse("2026-01-01T14:00:00+05:30");
+  const f = {
+    user,
+    say: (s: string) =>
+      turn(
+        state,
+        profile,
+        s,
+        async (tool, args) => execute(user, tool, args, at),
+        at,
+      ),
+  };
+  await f.say(
+    "something spicy under ₹300, within 30 minutes, vegetarian, no peanuts",
+  );
+  assert.equal((await f.say("make it two")).kind, "budget");
+  const review = await f.say("approve the budget exception");
+  assert.equal(review.kind, "preview");
+  const beforeRecap = f.user.confirmations.length;
+  const recap = await f.say("show me the final cart");
+  assert.equal(recap.preview.confirmation_id, review.preview.confirmation_id);
+  assert.equal(f.user.confirmations.length, beforeRecap);
+  assert.ok(!f.user.orders?.length);
+  const reduced = await f.say("reduce it to one");
+  assert.equal(reduced.kind, "preview");
+  assert.equal(reduced.preview.items[0].quantity, 1);
+  assert.equal(reduced.preview.over_budget, false);
+  assert.notEqual(
+    reduced.preview.confirmation_id,
+    review.preview.confirmation_id,
+  );
+  assert.ok(!f.user.orders?.length);
+});
