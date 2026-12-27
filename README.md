@@ -14,6 +14,15 @@ docker compose stop web
 
 For a fresh installation copy .env.example to .env and set DATABASE_URL to a dedicated PostgreSQL connection. Use verify-full for Neon. The web container seeds automatically. For local Node 24 development run npm ci then npm run dev with port 4180 free. Catalog files are already included. The optional LLM_BASE_URL must be an OpenAI-compatible base ending before /chat/completions. Supply LLM_MODEL and LLM_API_KEY together. The installed instance uses the supplied Groq credential for query interpretation. Clear all provider keys and disable LIVE_WEATHER for deterministic mode. Recreate the container after editing .env. SIM_SPEED=10 accelerates order status tenfold. Opening hours always use India time. Between 02:00 and 10:00 the supplied catalog is closed.
 
+## Voice and Hinglish
+
+For local Node development and tests install eSpeak NG and add espeak-ng to PATH. Docker includes it. Verify with `espeak-ng --voices=hi`. Use Chrome on localhost or HTTPS and allow microphone access. After upgrading, start a new chat and check the cart before ordering.
+
+1. Select **Hinglish** beside the microphone. English remains available. The selection is saved on this browser.
+2. Tap the mic, read the consent notice and select Start. Try “mujhe kuch teekha veg chahiye, bina moongfali, under 300”. Check the editable transcript, especially exclusions and numbers. Correct it before sending. If recognition fails, tap again for optional Groq transcription with a separate notice. Stop within 12 seconds. You can always type.
+3. Use **Read aloud** on the last answer. Hindi or Roman Hinglish is detected from the conversation. Some menu names, controls and replies remain English. Test “दो कर दो”, “थोड़ा कम तीखा” and “नहीं”. Check that both limits appear before approving an exception. Confirm placement separately. Dictation never sends automatically.
+4. Browser recognition may send audio to the browser vendor. The optional backup sends audio to Groq using GROQ_API_KEY or the existing LLM_API_KEY only when configured for the Groq origin. Provider quotas and charges may apply. See [local audit](AUDIT.md) for speech limitations.
+
 ## Optional AI and weather
 
 Set the matching keys and model IDs in the ignored .env. For the verified configuration use Groq with openai/gpt-oss-20b, Gemini with gemini-3.5-flash-lite and OpenRouter with nvidia/nemotron-3.5-lightning:free. The custom LLM endpoint runs first, followed by Groq, Gemini and OpenRouter. Duplicate endpoints with the same model run once. Only OpenRouter models ending in `:free` qualify for the built-in fallback. Check billing and provider data policies before enabling keys. A descriptive message can reach multiple providers including any personal details the user typed. Providers can suggest a menu search string only. Empty or malformed replies and timeouts allow the next route. A valid `{"query":null}` stops routing and asks for clarification. Rate limits trigger a cooldown. If interpretation fails, the user can still enter a dish name. The server limits attempts per account to 30 a day with a 16,000 reported-token threshold, resetting at UTC midnight. Failed attempts can incur unreported provider costs.
@@ -34,7 +43,7 @@ npm run verify
 docker compose stop testdb
 ```
 
-The test database is temporary. Docker chooses an available loopback port and verify discovers it using Docker Compose. To pin the port set TEST_DB_PORT before starting testdb. Use a current Compose version with optional env_file support. Tests use separate fixed-clock servers on 4182 and 4183 and Chrome on Windows. On Linux use npx playwright install --with-deps chromium. Set TEST_DB_PASSWORD in the shell for both Compose and verify to override the default. For an existing dedicated local database supply TEST_DATABASE_URL without query parameters. Verify ignores the application DATABASE_URL. The verify command seeds, checks 46 unit tests, 11 independent safety checks and 31 conversation, browser and filter tests at 20:00 IST on port 4183, and 11 integration/browser cases at 14:00 IST, then runs the 40-intent evaluation three times. npm run eval alone expects a running isolated server at BASE_URL, default http://127.0.0.1:4181. The test harness never resets the Neon database.
+The test database is temporary. Docker chooses an available loopback port and verify discovers it using Docker Compose. To pin the port set TEST_DB_PORT before starting testdb. Use a current Compose version with optional env_file support. Tests use separate fixed-clock servers on 4182 and 4183 and Chrome on Windows. On Linux use npx playwright install --with-deps chromium. Set TEST_DB_PASSWORD in the shell for both Compose and verify to override the default. For an existing dedicated local database supply TEST_DATABASE_URL without query parameters. Verify ignores the application DATABASE_URL. The verify command seeds, checks 65 unit tests, 11 independent safety checks and 31 conversation, browser and filter tests at 20:00 IST on port 4183, and 13 integration/browser cases at 14:00 IST, then runs the 40-intent evaluation three times. npm run eval alone expects a running isolated server at BASE_URL, default http://127.0.0.1:4181. The test harness never resets the Neon database.
 
 | Measure | Delivered local test |
 |---|---:|
@@ -43,7 +52,7 @@ The test database is temporary. Docker chooses an available loopback port and ve
 | Scripted substitutions | 15/120 |
 | Measured constraint violations | 0 |
 | Mean tool calls per task | 3.625 |
-| Task latency p50 / p95 | 153 / 244 ms |
+| Task latency p50 / p95 | 158 / 251 ms |
 | Model cost per scripted task | USD 0 |
 
 Results include approved alternatives and expected refusals. Excluding scripted substitutions, 102/120 passed. The separate [safety suite](docs/safety-results.json) checks all eight flagged restaurant rows and the three Phase 1 unsafe requests against raw data and local PostgreSQL. It runs with npm run verify. The 40 supplied intents alone do not cover these failures. The additional conversation tests replay the second audit, compare committed lines to the source catalog and exercise both mixed-allergy and tracking sequences in signed-in Chrome. See [the second recheck](docs/RECHECK.md) and [test output](docs/test-results.txt). The repeated failure is intent 34. See [case notes](docs/EVAL_LOG.md) and [raw results](docs/eval-results.json). Timing excludes account creation and grading. Live provider costs and Neon latency are outside this benchmark.
