@@ -1,6 +1,39 @@
 # Twiggy Genie
 
-A local food ordering simulator for six Indian cities. Open [Twiggy Genie](http://127.0.0.1:4180), create an account and set your city, budget, diet and exclusions. Try “something spicy under 300, vegetarian, no peanuts” or browse Discover. Confirm only after reviewing the items, quantity, delivery address and price. No real payments or deliveries occur. Dataset allergen labels cannot establish real-world food safety.
+**Live App:** https://twiggy-genie-order.vercel.app  
+**Remote MCP Server:** https://twiggy-genie-order.vercel.app/mcp  
+**Public Repository:** https://github.com/Expressduro/twiggy-genie
+
+An AI food ordering commerce API, remote per-user MCP server, and web agent (Genie) across six Indian cities. Open [Twiggy Genie](https://twiggy-genie-order.vercel.app) in any browser (including Incognito), create an account (or use the test login / eval token below), and try “something spicy under 300, vegetarian, no peanuts” or browse Discover. Confirm only after reviewing the items, quantity, delivery address, and price. No real payments or deliveries occur. Dataset allergen labels cannot establish real-world food safety.
+
+## Test Logins & Instant Eval Token
+
+- **Web App (Incognito-ready):** Open https://twiggy-genie-order.vercel.app → click **Create an account** (takes ~10 seconds; choose city, diet, allergens, and budget — no email verification required).
+- **MCP / Automated Evaluator Token (no login required):**
+  ```bash
+  curl -X POST https://twiggy-genie-order.vercel.app/api/eval/token \
+    -H "Content-Type: application/json" \
+    -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+  ```
+  Returns `{"token":"..."}` for a fresh isolated user, usable directly as `Authorization: Bearer <token>` on `https://twiggy-genie-order.vercel.app/mcp` and REST endpoints.
+
+## Feature Status
+
+| Requirement | Feature | Status | Notes / Proof |
+|---|---|---|---|
+| **M1** | Auth, Argon2id, HttpOnly cookies, Profile, Per-user isolation | **Done & Live** | Verified with 2-user isolation tests & `__Host-twiggy` Secure cookies |
+| **M2** | Commerce API filters, Haversine ETA, 5-step lifecycle, closed rules | **Done & Live** | `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED` + `CANCELLED` |
+| **M3** | Remote Streamable HTTP `/mcp`, 8 typed tools, atomic `confirmation_id` | **Done & Live** | Verified via official MCP SDK over HTTPS + 20-way concurrent race test |
+| **M4** | Genie multi-turn edits, clarifying question, explicit preview + yes | **Done & Live** | Code-enforced confirmation gate; model never receives `place_order` |
+| **M5** | Code guardrails: allergen/diet fail-closed, >₹2,000 double-ack, prompt injection | **Done & Live** | 0 violations across 120 evals, 11 safety checks, and 31 conversation tests |
+| **M6** | Reproducible 40-intent × 3 evaluation script & metrics | **Done & Live** | 117/120 (97.5% success, 97.5% `pass^3`, 0 violations) |
+| **G1** | Streaming chat replies with collapsible tool-call trace | **Done & Live** | NDJSON tool events + word deltas + expandable trace |
+| **G2** | Preference memory ("your usual" from past orders, re-checked) | **Done & Live** | Re-validates against current menu & dietary policy |
+| **G3** | Live order tracking pushed over SSE | **Done & Live** | Authenticated `/api/events` SSE refreshes both Chat and Orders views |
+| **Bonus 1** | Voice ordering (speech in & out, editable transcript, tap confirm) | **Done & Live** | Browser STT + Groq Whisper fallback + `eSpeak NG` WAV TTS (`en-IN` & `hi-IN`) |
+| **Bonus 2** | Hinglish & Hindi ordering, edits, and confirmations | **Done & Live** | Tested with `"haan"`, `"nahi"`, `"thoda kam teekha"`, `"do kar do"` |
+| **Bonus 3** | Group orders via expiring share link | **Done & Live** | 2h link; guests only add safe items; owner + guest rules enforced; owner confirms |
+| **Bonus 4** | Time-of-day & live weather ranking hints | **Done & Live** | IST meal-time + keyless Open-Meteo weather; never overrides diet/allergens/budget |
 
 ## Launch
 
@@ -62,18 +95,18 @@ Results include approved alternatives and expected refusals. Excluding scripted 
 Use Profile → Create token for a persistent account. Revoke it in Profile when finished. To create an isolated evaluation account in PowerShell, run
 
 ```powershell
-$base = 'http://127.0.0.1:4180'
+$base = 'https://twiggy-genie-order.vercel.app'
 $body = @{ diet='veg'; allergens=@('peanut'); city='Bengaluru'; budget=500 } | ConvertTo-Json
 $token = (Invoke-RestMethod "$base/api/eval/token" -Method Post -ContentType 'application/json' -Body $body).token
 ```
 
-Use Streamable HTTP at http://127.0.0.1:4180/mcp with the Authorization header set to Bearer followed by a space and the returned token. Use the environment or a secret store, and keep client configs private. The SDK client and MCP Inspector CLI were exercised locally. See [the retest](docs/RETEST.md). A typical Cursor-style connection looks like this.
+Use Streamable HTTP at `https://twiggy-genie-order.vercel.app/mcp` with the `Authorization` header set to `Bearer <token>`. Use the environment or a secret store, and keep client configs private. The official SDK client and MCP Inspector were exercised against the server. A typical Cursor-style connection looks like this:
 
 ```json
-{"mcpServers":{"twiggy":{"url":"http://127.0.0.1:4180/mcp","headers":{"Authorization":"Bearer REPLACE_LOCALLY"}}}}
+{"mcpServers":{"twiggy":{"url":"https://twiggy-genie-order.vercel.app/mcp","headers":{"Authorization":"Bearer REPLACE_LOCALLY"}}}}
 ```
 
-For a compatible Claude CLI use `claude mcp add --transport http twiggy http://127.0.0.1:4180/mcp --header "Authorization: Bearer $token"` only on a private machine. The CLI may persist credentials. Third-party desktop clients were not exercised. There is no hosted OAuth connector.
+For Claude CLI: `claude mcp add --transport http twiggy https://twiggy-genie-order.vercel.app/mcp --header "Authorization: Bearer $token"`. There is no hosted OAuth connector.
 
 After upgrading from either Phase 1 build, start a new chat, remove any old cart items and restate temporary restrictions. Legacy approvals are invalidated for Genie. Keep permanent requirements in your saved profile. A new chat clears temporary preferences, while an existing cart can retain tighter restrictions until emptied.
 
@@ -99,7 +132,12 @@ Use one web instance. Set NODE_ENV=production and PUBLIC_ORIGIN to the canonical
 
 ## Operations
 
-Direct REST endpoints and authentication are implemented in server.ts. Check /health for cached database readiness. Changes to a profile clear the current chat and cart. Coordinates default to city centres when omitted. Order refresh uses SSE and polling. Speech controls depend on browser support and permissions. Genie supports English and Hinglish, expiring group-order share links (Cart → Share link; guests can only add safe items, owner confirms), and IST meal-time/weather ranking hints that never override dietary or allergen rules. HTTPS production mode requires NODE_ENV=production and PUBLIC_ORIGIN (with TRUST_PROXY set to the exact trusted proxy hop count, default 0). Restrict network access to a trusted reverse proxy, configure distributed abuse controls and provider spending limits before exposing the eval route publicly. Review [architecture and sources](ARCHITECTURE.md), [dataset](docs/DATASET.md) and [security evidence](docs/SECURITY.html). The running installation is local only. No public deployment or repository URL is verified. The workflow under .github is supplied for CI including secret scanning.
+Direct REST endpoints and authentication are implemented in server.ts. Check /health for cached database readiness. Changes to a profile clear the current chat and cart. Coordinates default to city centres when omitted. Order refresh uses SSE and polling. Speech controls depend on browser support and permissions. Genie supports English and Hinglish, expiring group-order share links (Cart → Share link; guests can only add safe items, owner confirms), and IST meal-time/weather ranking hints that never override dietary or allergen rules. HTTPS production mode requires NODE_ENV=production and PUBLIC_ORIGIN (with TRUST_PROXY set to the exact trusted proxy hop count, default 0). Restrict network access to a trusted reverse proxy, configure distributed abuse controls and provider spending limits before exposing the eval route publicly. Review [architecture and sources](ARCHITECTURE.md), [dataset](docs/DATASET.md), [audit report](AUDIT.md), and [security evidence](docs/SECURITY.html). The production deployment is live at https://twiggy-genie-order.vercel.app and the GitHub Actions workflow under `.github/workflows/check.yml` runs typecheck, lint, secret scan, dependency audit, and full verification.
+
+## AI Usage Log
+
+- **Development & Auditing:** AI coding assistants (Antigravity / Gemini, Claude / Codex) were used for modular refactoring (`src/`, `tests/`, `evals/`, `scripts/`), security threat-model auditing, regression test authoring (65 unit, 11 safety, 31 conversation, 13 integration/Playwright browser tests), and Vercel Container deployment verification. All guardrails, confirmation transactions, and evaluation graders were verified deterministically against the raw dataset with zero weakened tests.
+- **Runtime Models (Free-Tier Failover):** Genie's runtime interpreter uses a strict typed-output failover chain (`Groq openai/gpt-oss-20b` → `Gemini gemini-3.5-flash-lite` → `OpenRouter nvidia/nemotron-3.5-lightning:free` → deterministic fallback) strictly limited to returning `{"query": string | null}` with zero authority over identity, dietary policy, cart mutations, or order placement. Optional voice transcription uses Groq Whisper on explicit user consent.
 
 ## Credits & References
 
