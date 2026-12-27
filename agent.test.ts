@@ -238,3 +238,104 @@ test("natural avoidance clauses, compound unsupported allergens, mild spice and 
   // "your usual" with no past orders clarifies cleanly
   assert.equal((await liveCart().say("order my usual")).kind, "clarify");
 });
+
+test("provider failover, fenced JSON, cooldown and city weather caching", async () => {
+  const { interpret, weatherFor } = await import("./providers.ts");
+  const env = process.env,
+    original = globalThis.fetch;
+  try {
+    process.env = {
+      ...env,
+      LLM_API_KEY: "",
+      GROQ_API_KEY: "test",
+      GEMINI_API_KEY: "test",
+      GEMINI_MODEL: "test",
+      OPENROUTER_API_KEY: "test",
+      OPENROUTER_MODEL: "demo:free",
+      LIVE_WEATHER: "true",
+    };
+    const hosts: string[] = [];
+    globalThis.fetch = async (url) => {
+      const host = new URL(String(url)).hostname;
+      hosts.push(host);
+      if (host === "api.open-meteo.com")
+        return Response.json({
+          current: { temperature_2m: 29, precipitation: 2 },
+        });
+      if (host === "api.groq.com") return new Response("", { status: 429 });
+      if (host.startsWith("generative"))
+        return new Response("", { status: 503 });
+      return Response.json({
+        choices: [{ message: { content: '```json\n{"query":"dosa"}\n```' } }],
+      });
+    };
+    const state: any = {};
+    for (let i = 0; i < 2; i++)
+      assert.equal(
+        (await interpret("fermented lentil crepe", state))?.query,
+        "dosa",
+      );
+    assert.equal(state.usage.requests, 4);
+    assert.deepEqual(hosts, [
+      "api.groq.com",
+      "generativelanguage.googleapis.com",
+      "openrouter.ai",
+      "openrouter.ai",
+    ]);
+    const pair = await Promise.all([
+      weatherFor("Mumbai"),
+      weatherFor("Mumbai"),
+    ]);
+    assert.equal(pair[0]?.hint, "rain");
+    assert.equal(hosts.length, 5);
+  } finally {
+    globalThis.fetch = original;
+    process.env = env;
+  }
+});
+
+test("empty content falls back without cooling a healthy model, explicit null stops routing", async () => {
+  const { interpret } = await import("./providers.ts");
+  const env = process.env,
+    original = globalThis.fetch;
+  try {
+    process.env = {
+      ...env,
+      LLM_API_KEY: "mock",
+      LLM_BASE_URL: "http://localhost:9013",
+      LLM_MODEL: "local",
+      GROQ_API_KEY: "",
+      GEMINI_API_KEY: "mock",
+      GEMINI_MODEL: "backup",
+      OPENROUTER_API_KEY: "",
+    };
+    const calls: string[] = [];
+    const replies = [
+      null,
+      '{"query":"dosa"}',
+      '{"query":null}',
+      '{"query":"idli"}',
+    ];
+    globalThis.fetch = async (url) => {
+      calls.push(new URL(String(url)).host);
+      return Response.json({
+        choices: [{ message: { content: replies.shift() } }],
+        usage: { prompt_tokens: 12, completion_tokens: 3 },
+      });
+    };
+    const state: any = {};
+    assert.equal((await interpret("a crepe", state))?.query, "dosa");
+    assert.equal((await interpret("unrelated", state))?.query, null);
+    assert.equal((await interpret("rice cakes", state))?.query, "idli");
+    assert.deepEqual(calls, [
+      "localhost:9013",
+      "generativelanguage.googleapis.com",
+      "localhost:9013",
+      "localhost:9013",
+    ]);
+    assert.deepEqual(state.usage, { requests: 4, tokens: 60 });
+  } finally {
+    globalThis.fetch = original;
+    process.env = env;
+  }
+});

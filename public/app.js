@@ -424,10 +424,11 @@ function nav() {
     }),
   );
 }
-let events;
+let events, refreshChatOrders;
 async function go(key) {
   if (pending && key === "Profile")
     throw Error("Please wait for Genie to finish.");
+  refreshChatOrders = undefined;
   events?.close();
   view = key;
   const id = ++epoch;
@@ -744,6 +745,12 @@ function trace(rows) {
   });
   return d;
 }
+function liveOrderLabel(order) {
+  const status = "Live · " + label(order.status);
+  return ["DELIVERED", "CANCELLED"].includes(order.status)
+    ? status
+    : status + " · " + order.eta_minutes + " min";
+}
 function bubble(m, last) {
   if (m.role === "user") return el("div", "user", m.text);
   const node = el(
@@ -806,12 +813,71 @@ function bubble(m, last) {
     }
     node.append(review);
   }
-  if (m.order) node.append(btn("Track in Orders", () => go("Orders")));
+  if (m.order) {
+    const status = el("strong", "liveOrder", liveOrderLabel(m.order));
+    status.dataset.kind = m.kind;
+    status.dataset.order = m.order.order_id;
+    status.setAttribute("role", "status");
+    node.append(
+      row(
+        status,
+        btn("Track in Orders", () => go("Orders")),
+      ),
+    );
+  }
   if (last && !pending && !m.preview && m.choices?.length)
     node.append(
       el("div", "tags", ...m.choices.map((c) => btn(c, () => send(c)))),
     );
   return node;
+}
+function trackInChat() {
+  refreshChatOrders = undefined;
+  events?.close();
+  const cards = Array.from(page.querySelectorAll(".liveOrder"));
+  if (!cards.length || pending) return;
+  const id = epoch;
+  let seq = 0;
+  const refresh = async () => {
+    const ticket = ++seq;
+    const { orders } = await api("orders");
+    if (id !== epoch || ticket !== seq || !cards[0].isConnected) return;
+    let active = false;
+    for (const card of cards) {
+      const order = orders.find((o) => o.order_id === card.dataset.order);
+      if (!order) continue;
+      const current = liveOrderLabel(order);
+      if (card.textContent !== current) {
+        const message = card.closest(".reply").querySelector(".message");
+        if (
+          card.dataset.kind === "placed" ||
+          card.dataset.kind === "tracking"
+        ) {
+          const prefix =
+            card.dataset.kind === "tracking"
+              ? ""
+              : message.textContent.startsWith("Order ho")
+                ? "Order ho gaya! "
+                : "Order placed. ";
+          message.textContent =
+            prefix +
+            order.status +
+            (order.eta_minutes > 0 ? " · " + order.eta_minutes + " min." : "");
+        }
+        card.textContent = current;
+      }
+      if (!["DELIVERED", "CANCELLED"].includes(order.status)) active = true;
+    }
+    if (!active) {
+      events?.close();
+      refreshChatOrders = undefined;
+    }
+  };
+  refreshChatOrders = refresh;
+  if (window.EventSource) {
+    events = new EventSource("/api/events");
+    events.onopen = events.onmessage = () => refresh().catch(alertUser);
+  } else refresh().catch(alertUser);
 }
 function chat() {
   const reset = btn(
@@ -932,6 +998,22 @@ function chat() {
       "Simulated orders only · No payments or deliveries",
     ),
   );
+  trackInChat();
+  if (!pending)
+    api("weather")
+      .then(({ weather }) => {
+        if (!weather || !top.isConnected) return;
+        const source = el(
+          "a",
+          "muted",
+          weather.temperature + "°C · " + label(weather.hint) + " · Open-Meteo",
+        );
+        source.href = "https://open-meteo.com/";
+        source.target = "_blank";
+        source.rel = "noopener noreferrer";
+        top.firstChild.append(el("small", "row", source));
+      })
+      .catch(() => {});
   list.scrollTop = list.scrollHeight;
 }
 async function send(text) {
@@ -953,6 +1035,13 @@ async function send(text) {
       "POST",
       (event) => {
         const working = $(".working");
+        if (working && event.delta) {
+          if (!working.dataset.streaming) {
+            working.dataset.streaming = "true";
+            working.textContent = "";
+          }
+          working.append(event.delta);
+        }
         if (working && event.tool)
           working.textContent =
             "✦  " + label(event.tool) + " · " + event.ms + " ms";
@@ -1220,6 +1309,8 @@ setInterval(async () => {
   const id = epoch;
   try {
     const c = await api("cart");
+    if (view === "Genie" && id === epoch && refreshChatOrders)
+      await refreshChatOrders();
     if (
       id === epoch &&
       !pending &&
@@ -1288,7 +1379,7 @@ async function showGroupGuest(token) {
       );
     }
     const dishes = (data.restaurants || []).flatMap((r) =>
-      (r.dishes || []).slice(0, 6).map((d) => ({ ...d, restaurant: r.name })),
+      (r.dishes || []).map((d) => ({ ...d, restaurant: r.name })),
     );
     const dishSelect = el("select");
     dishSelect.name = "dish_id";

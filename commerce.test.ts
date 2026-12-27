@@ -6,6 +6,7 @@ import {
   evaluateDish,
   catalog,
   isOpen,
+  nextOpening,
   distanceKm,
   sanitize,
   groupAddItem,
@@ -365,4 +366,26 @@ test("group order enforces owner and guest restrictions and time/weather hint is
   const dinner = Date.parse("2026-01-08T20:30:00+05:30");
   assert.ok(timeOfDayHint({ name: "Masala Dosa" }, breakfast) > 0);
   assert.ok(timeOfDayHint({ name: "Veg Dum Biryani" }, dinner, "rainy") > 0.35);
+});
+
+test("IST closure gives next opening and keeps dietary blocks effective", () => {
+  const night = Date.parse("2026-12-25T04:00:00+05:30");
+  assert.match(nextOpening("Bengaluru", night)!, /10:00 IST/);
+  assert.equal(nextOpening("Bengaluru", now), undefined);
+  const dish = catalog.dishes.find(
+    (d) =>
+      d.veg_type === "nonveg" &&
+      catalog.restaurants.some(
+        (r) => r.id === d.restaurant_id && r.city === "Bengaluru",
+      ),
+  )!;
+  assert.throws(
+    () =>
+      session(account({ diet: "veg" }))(
+        "add_to_cart",
+        { dish_id: dish.id, quantity: 1 },
+        night,
+      ),
+    { code: "DIET_BLOCKED" },
+  );
 });

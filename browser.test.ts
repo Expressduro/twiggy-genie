@@ -68,6 +68,10 @@ test(
       const orderList = await p.request.get(url + "/api/orders");
       assert.deepEqual((await orderList.json()).orders, []);
       await button(p, "Confirm order").click();
+      await p
+        .locator(".liveOrder")
+        .filter({ hasText: /Placed · \d+ min/ })
+        .waitFor();
       await button(p, "Track in Orders").click();
       await p.getByText("Delivery timeline").first().waitFor();
       await button(p, "Profile and settings").click();

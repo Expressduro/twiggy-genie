@@ -97,6 +97,15 @@ const cases: [string[], string[], string?, number?][] = [
     "unknown",
   ],
   [["I am sensitive to sesame. Order chilli paneer"], [], "unknown"],
+  [["I have to stay away from dairy. Order chilli paneer"], ["dairy"]],
+  [["I get sick from dairy. Order chilli paneer"], ["dairy"]],
+  [["Milk makes me ill. Get me chilli paneer"], ["dairy"]],
+  [["I only eat plant based meals. Get me chicken biryani"], [], "unknown"],
+  [
+    ["I steer clear of soy and milk", "order chilli paneer"],
+    ["soy", "dairy"],
+  ],
+  [["Sesame gives me hives. Order masala dosa"], [], "unknown"],
 ];
 async function fresh() {
   const res = await fetch(new URL("/api/eval/token", base), {

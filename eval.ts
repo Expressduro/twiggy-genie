@@ -288,6 +288,8 @@ const version = spawnSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" });
 const fingerprint = createHash("sha256");
 for (const path of [
   "agent.ts",
+  "providers.ts",
+  "preferences.ts",
   "commerce.ts",
   "eval.ts",
   "evaluation-checks.ts",

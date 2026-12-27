@@ -4,7 +4,7 @@ COPY package*.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY data/ ./data/
 COPY public/ ./public/
-COPY server.ts agent.ts commerce.ts db.ts mcp.ts seed.ts schema.sql ./
+COPY server.ts preferences.ts providers.ts agent.ts commerce.ts db.ts mcp.ts seed.ts schema.sql ./
 USER node
 ENV HOST=0.0.0.0 PORT=4180
 EXPOSE 4180

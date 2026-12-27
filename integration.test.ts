@@ -128,7 +128,9 @@ test("MCP schema snapshot, typed results, ownership and complete order lifecycle
   for (const [dish_id, code] of [
     ["D0002", "DIET_BLOCKED"],
     ["D0010", "ALLERGEN_BLOCKED"],
-    ["D0301", "RESTAURANT_CLOSED"],
+    // R013 is closed. D0301 also contains peanuts, D0305 is eligible.
+    ["D0301", "ALLERGEN_BLOCKED"],
+    ["D0305", "RESTAURANT_CLOSED"],
   ])
     await call(alice, "add_to_cart", { ...add, dish_id }, code);
   assert.equal((await call(alice, "add_to_cart", add)).total, 343);

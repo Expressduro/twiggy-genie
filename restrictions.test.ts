@@ -200,3 +200,46 @@ test("prefer an eligible order over an unnecessary refusal after a mixed restric
   );
   assert.equal((await f.say("yes")).kind, "placed");
 });
+
+test("feeling unwell is not an ingredient restriction, even on follow-up", async () => {
+  const f = session(false);
+  await f.say("I'm feeling sick, get me light khichdi");
+  assert.equal(f.state.constraints.unsupported, false);
+  assert.equal((await f.say("masala dosa")).kind, "preview");
+});
+test("spice intolerance selects mild food and keeps other restrictions", async () => {
+  for (const text of [
+    "I can't handle spicy food",
+    "I cannot handle spice",
+    "I can’t handle very spicy foods",
+  ]) {
+    const f = session(false);
+    assert.equal((await f.say(text)).kind, "clarify");
+    assert.equal(f.state.constraints.unsupported, false);
+    assert.equal(f.state.constraints.spicy, false);
+    const reply = await f.say("dosa");
+    assert.equal(reply.kind, "preview");
+    assert.ok(reply.preview.items.every((d: any) => d.spice_level <= 2));
+  }
+});
+test("illness cues linked to food remain protected across turns", async () => {
+  for (const text of [
+    "I'm feeling sick after eating milk",
+    "I can't handle dairy",
+    "I can't handle spicy food or milk",
+    "Milk makes me sick",
+    "I feel sick whenever I drink milk",
+    "I'm feeling unwell, no dairy",
+  ]) {
+    const f = session();
+    await f.say(text);
+    assert.ok(
+      f.state.constraints.unsupported ||
+        f.state.constraints.exclude.includes("dairy"),
+      text,
+    );
+    await f.say("Order chilli paneer");
+    await f.say("yes");
+    assert.equal(f.u.orders?.length ?? 0, 0, text);
+  }
+});

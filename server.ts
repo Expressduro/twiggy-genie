@@ -1,3 +1,4 @@
+import { weatherFor } from "./providers.ts";
 import express from "express";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
@@ -23,7 +24,7 @@ import {
   stricterDiet,
 } from "./commerce.ts";
 import { handle, connect, caller } from "./mcp.ts";
-import { turn } from "./agent.ts";
+import { turn, isApproval } from "./agent.ts";
 
 const app = express(),
   port = Number(process.env.PORT || 4180);
@@ -34,8 +35,19 @@ const origins = production
   : [local, "http://localhost:" + port, process.env.PUBLIC_ORIGIN].filter(
       Boolean,
     );
-if (production && !process.env.PUBLIC_ORIGIN?.startsWith("https://"))
-  throw Error("Set a public HTTPS origin");
+if (production) {
+  const origin = process.env.PUBLIC_ORIGIN;
+  if (
+    !origin ||
+    !URL.canParse(origin) ||
+    new URL(origin).protocol !== "https:" ||
+    new URL(origin).origin !== origin
+  )
+    throw Error(
+      "PUBLIC_ORIGIN must be one canonical HTTPS origin with no path, credentials or trailing slash",
+    );
+  if (process.env.TEST_CLOCK) throw Error("Remove TEST_CLOCK from production");
+}
 const cookie = production ? "__Host-twiggy" : "twiggy";
 const limiter = (limit: number, byUser = false) =>
   rateLimit({
@@ -52,8 +64,11 @@ const limiter = (limit: number, byUser = false) =>
     message: { code: "RATE_LIMIT", message: "Please wait a minute and retry." },
   });
 const test = process.env.NODE_ENV === "test";
-if (production || process.env.TRUST_PROXY)
-  app.set("trust proxy", Number(process.env.TRUST_PROXY || 1));
+// Forwarded addresses are only authoritative behind a known proxy chain.
+const hops = process.env.TRUST_PROXY ?? "0";
+if (!/^[0-9]$/.test(hops))
+  throw Error("TRUST_PROXY must be the number of trusted proxy hops (0-9)");
+if (Number(hops) > 0) app.set("trust proxy", Number(hops));
 app.enable("strict routing");
 app.enable("case sensitive routing");
 app.disable("x-powered-by");
@@ -449,6 +464,10 @@ app.get("/api/restaurants/:id/menu", async (req, res) => {
     }),
   );
 });
+app.get("/api/weather", async (_req, res) => {
+  const { state } = await account(res.locals.uid);
+  res.json({ weather: (await weatherFor(state.profile.city)) ?? null });
+});
 app.get("/api/cart", async (_req, res) => {
   res.json(await service(res.locals.uid, "view_cart", {}));
 });
@@ -541,7 +560,7 @@ app.delete("/api/chat", async (_req, res) => {
 let activeSessionChats = 0;
 let activeEvalChats = 0;
 const inFlightChats = new Set<string>();
-let globalLlmWindow = { hour: 0, requests: 0 };
+
 app.post("/api/chat", limiter(test ? 1000 : 24, true), async (req, res) => {
   const { message, expected_confirmation_id, expected_kind } = z
     .strictObject({
@@ -577,9 +596,7 @@ app.post("/api/chat", limiter(test ? 1000 : 24, true), async (req, res) => {
       res.locals.kind === "session" &&
       pending?.preview &&
       !expected_confirmation_id &&
-      /^(yes|confirm|haan|ha|हाँ|ji haan|yes please|confirm order)[.!]?$/i.test(
-        message.normalize("NFKC"),
-      )
+      isApproval(message)
     )
       throw fail(
         "CONFLICT",
@@ -588,14 +605,12 @@ app.post("/api/chat", limiter(test ? 1000 : 24, true), async (req, res) => {
       );
     const before = JSON.stringify(chat);
     const currentHour = Math.floor(Date.now() / 3600000);
-    if (globalLlmWindow.hour !== currentHour)
-      globalLlmWindow = { hour: currentHour, requests: 0 };
+    const day = Math.floor(currentHour / 24);
+    const previous = state.llm_usage?.day === day ? state.llm_usage : undefined;
     const llmUsage = {
-      requests: Number(state.llm_usage?.requests ?? 0),
-      tokens: Number(state.llm_usage?.tokens ?? 0),
-      globalExhausted: globalLlmWindow.requests >= 600,
+      requests: Number(previous?.requests ?? 0),
+      tokens: Number(previous?.tokens ?? 0),
     };
-    const beforeReqs = llmUsage.requests;
     const key = await issue(pool, uid, "genie", 120);
     const trace: any[] = [];
     let answer: any;
@@ -619,7 +634,6 @@ app.post("/api/chat", limiter(test ? 1000 : 24, true), async (req, res) => {
           clock(),
         );
         delete sessionState.usage;
-        globalLlmWindow.requests += Math.max(0, llmUsage.requests - beforeReqs);
         answer = { ...reply, role: "assistant", trace };
         chat.messages = [
           ...(chat.messages ?? []),
@@ -638,6 +652,7 @@ app.post("/api/chat", limiter(test ? 1000 : 24, true), async (req, res) => {
         .catch(() => {});
     }
     const persistedUsage = {
+      day,
       requests: llmUsage.requests,
       tokens: llmUsage.tokens,
     };
@@ -662,8 +677,11 @@ app.post("/api/chat", limiter(test ? 1000 : 24, true), async (req, res) => {
         409,
       );
     if (stream && !res.headersSent) res.type("application/x-ndjson");
-    if (stream) res.end(JSON.stringify({ final: answer }) + "\n");
-    else res.json(answer);
+    if (stream) {
+      for (const delta of answer.text.match(/\S+\s*|\s+/gu) ?? [])
+        res.write(JSON.stringify({ delta }) + "\n");
+      res.end(JSON.stringify({ final: answer }) + "\n");
+    } else res.json(answer);
   } finally {
     inFlightChats.delete(uid);
     if (isEval) activeEvalChats--;

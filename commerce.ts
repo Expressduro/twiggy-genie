@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 
-const centres = {
+export const centres = {
   Bengaluru: [12.9716, 77.5946],
   Delhi: [28.6139, 77.209],
   Hyderabad: [17.385, 78.4867],
@@ -285,6 +285,30 @@ export function isOpen(
     m = t.getUTCHours() * 60 + t.getUTCMinutes();
   return r.is_open && (a < b ? m >= a && m < b : a > b && (m >= a || m < b));
 }
+export function nextOpening(city: string, now: number) {
+  const active = restaurants.filter((r) => r.city === city && r.is_open);
+  if (!active.length || active.some((r) => isOpen(r, now))) return;
+  const ist = new Date(now + 330 * 60000);
+  const current = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+  const start =
+    Math.min(
+      ...active.map((r) => {
+        const [h, m] = r.open_hours.split("-")[0].split(":").map(Number);
+        return (h * 60 + m - current + 1440) % 1440;
+      }),
+    ) + current;
+  return (
+    "All restaurants in " +
+    city +
+    " are closed. Next opening " +
+    (start >= 1440 ? "tomorrow" : "today") +
+    " at " +
+    String(Math.floor(start / 60) % 24).padStart(2, "0") +
+    ":" +
+    String(start % 60).padStart(2, "0") +
+    " IST."
+  );
+}
 type Point = { lat: number; lng: number };
 export function distanceKm(a: Point, b: Point) {
   const rad = Math.PI / 180;
@@ -517,8 +541,8 @@ export function groupAddItem(
   const nextExcludes = unique([...c.exclude_allergens, ...parsed.allergens]);
   const d = dishMap.get(parsed.dish_id) ?? missing();
   const eff = { ...p, diet: stricterDiet(p.diet, nextDiet) };
-  assertOpen(restaurantMap.get(d.restaurant_id)!, eff, now);
   assertSafe(d, eff, nextExcludes);
+  assertOpen(restaurantMap.get(d.restaurant_id)!, eff, now);
   if (
     c.items.some(
       (i) => dishMap.get(i.dish_id)?.restaurant_id !== d.restaurant_id,
@@ -570,8 +594,8 @@ function summarize(
     const dish = dishMap.get(line.dish_id) ?? missing(),
       r = restaurantMap.get(dish.restaurant_id) ?? missing();
     if (strict) {
-      assertOpen(r, eff, now);
       assertSafe(dish, eff, c.exclude_allergens);
+      assertOpen(r, eff, now);
     } else {
       if (!isOpen(r, now)) warnings.add("RESTAURANT_CLOSED");
       if (r.city !== eff.city) warnings.add("OUT_OF_RANGE");
@@ -625,8 +649,8 @@ function edit(c: Cart, p: Profile, a: any, now: number) {
   next.items = next.items.filter((i) => i.dish_id !== d.id);
   if (quantity) {
     const eff = effectiveProfile(p, next);
-    assertOpen(restaurantMap.get(d.restaurant_id)!, eff, now);
     assertSafe(d, eff, next.exclude_allergens);
+    assertOpen(restaurantMap.get(d.restaurant_id)!, eff, now);
     if (
       next.items.some(
         (i) => dishMap.get(i.dish_id)?.restaurant_id !== d.restaurant_id,
