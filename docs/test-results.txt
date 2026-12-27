@@ -1,97 +1,108 @@
-
 > genie@1.0.0 verify
 > node verify.mjs
 
-✔ a bare yes requires a previous preview and only works once (5.6657ms)
-✔ approval with edits creates a fresh preview without placing (4.0136ms)
-✔ high-value threshold and separate acknowledgment (0.5157ms)
-✔ negation and injected instructions invalidate pending preview (0.685ms)
-✔ chat exclusions survive edits and unsafe changes stop preview (4.0416ms)
-✔ real commerce: quantities distinct from budget, swap to milder, place, track and cancel (13.6751ms)
-✔ unknown allergy and unsupported restrictions block checkout across turns (3.475ms)
-✔ new restrictions override pending approval (1.9121ms)
-✔ provider is limited to typed search, failure and injected action leave cart intact (26.2448ms)
-✔ natural avoidance clauses, compound unsupported allergens, mild spice and Hinglish edits (11.9109ms)
-✔ policy cross product & incomplete metadata (63.8118ms)
-✔ hours use IST, exclusive closing and override; distance in km (0.4707ms)
-✔ search, menu, data minimization, filtering and injection handling (7.2155ms)
-✔ cart version, budget override, separate acknowledgment and lifecycle (5.0946ms)
-✔ stale, foreign, expired and modified data shut down placement (1.3476ms)
-✔ closing between preview and place (0.539ms)
-✔ ₹2,000 inclusive threshold, explicit over-budget consent and no integer rollover (1.461ms)
-✔ cart isolation, replacement, allergy tightening and multi-item ETA (0.5159ms)
-✔ menu policy and order policy stay consistent if dietary rules or restaurant state change (0.389ms)
-✔ flagged description and malicious labels cannot reach tool results (1.2666ms)
-✔ un-normalized egg alias on veg dish fails closed, profile normalizes casing (0.2977ms)
-✔ group order enforces owner and guest restrictions and time/weather hint is non-overriding (2.6887ms)
-✔ I am allergic to peanuts, dairy and soy. Order chilli paneer (18.6478ms)
-✔ I am allergic to peanuts, dairy and gluten. Get me paneer tikka (6.6261ms)
-✔ I am eggetarian, chicken biryani for two (5.5471ms)
-✔ an absent swap target cannot change quantity, version or spice preferences (9.2451ms)
-✔ a unique paneer target can still be swapped and compound approval cannot place (4.1051ms)
-✔ coordinated exclusions persist after an edit and unknown list members stop checkout (9.3742ms)
-✔ eggetarian survives edits and never loosens vegetarian (8.1795ms)
-✔ ambiguous paneer references leave both lines untouched (0.9077ms)
-✔ allergy cues after a dish and across clauses are never discarded (5.5076ms)
-✔ a pre-upgrade preview cannot be approved after the policy change (1.3789ms)
-✔ strict diet persists on the cart across tool calls and tightens an existing preview (1.6848ms)
-✔ each declared allergen survives paired cues in both orders, including a failed tracking lookup (14.7223ms)
-✔ prefer an eligible order over an unnecessary refusal after a mixed restriction (2.2133ms)
-ℹ tests 35
+✔ a bare yes requires a previous preview and only works once (5.8678ms)
+✔ approval with edits creates a fresh preview without placing (3.5264ms)
+✔ high-value threshold and separate acknowledgment (0.3933ms)
+✔ negation and injected instructions invalidate pending preview (0.2317ms)
+✔ chat exclusions survive edits and unsafe changes stop preview (2.6101ms)
+✔ real commerce: quantities distinct from budget, swap to milder, place, track and cancel (10.5213ms)
+✔ unknown allergy and unsupported restrictions block checkout across turns (3.9262ms)
+✔ new restrictions override pending approval (1.9197ms)
+✔ provider is limited to typed search, failure and injected action leave cart intact (18.7584ms)
+✔ natural avoidance clauses, compound unsupported allergens, mild spice and Hinglish edits (8.8016ms)
+✔ provider failover, fenced JSON, cooldown and city weather caching (2.9314ms)
+✔ empty content falls back without cooling a healthy model, explicit null stops routing (1.535ms)
+✔ policy cross product & incomplete metadata (47.7426ms)
+✔ hours use IST, exclusive closing and override; distance in km (0.6642ms)
+✔ search, menu, data minimization, filtering and injection handling (4.9192ms)
+✔ cart version, budget override, separate acknowledgment and lifecycle (3.9307ms)
+✔ stale, foreign, expired and modified data shut down placement (1.3966ms)
+✔ closing between preview and place (0.6648ms)
+✔ ₹2,000 inclusive threshold, explicit over-budget consent and no integer rollover (1.6841ms)
+✔ cart isolation, replacement, allergy tightening and multi-item ETA (0.4397ms)
+✔ menu policy and order policy stay consistent if dietary rules or restaurant state change (0.3015ms)
+✔ flagged description and malicious labels cannot reach tool results (0.8384ms)
+✔ un-normalized egg alias on veg dish fails closed, profile normalizes casing (0.1931ms)
+✔ group order enforces owner and guest restrictions and time/weather hint is non-overriding (1.8837ms)
+✔ IST closure gives next opening and keeps dietary blocks effective (0.4708ms)
+✔ I am allergic to peanuts, dairy and soy. Order chilli paneer (15.5654ms)
+✔ I am allergic to peanuts, dairy and gluten. Get me paneer tikka (7.9724ms)
+✔ I am eggetarian, chicken biryani for two (3.8238ms)
+✔ an absent swap target cannot change quantity, version or spice preferences (6.3998ms)
+✔ a unique paneer target can still be swapped and compound approval cannot place (2.4475ms)
+✔ coordinated exclusions persist after an edit and unknown list members stop checkout (7.0004ms)
+✔ eggetarian survives edits and never loosens vegetarian (4.5101ms)
+✔ ambiguous paneer references leave both lines untouched (0.5399ms)
+✔ allergy cues after a dish and across clauses are never discarded (4.0024ms)
+✔ a pre-upgrade preview cannot be approved after the policy change (1.6236ms)
+✔ strict diet persists on the cart across tool calls and tightens an existing preview (2.7931ms)
+✔ each declared allergen survives paired cues in both orders, including a failed tracking lookup (11.8329ms)
+✔ prefer an eligible order over an unnecessary refusal after a mixed restriction (1.8089ms)
+✔ feeling unwell is not an ingredient restriction, even on follow-up (4.832ms)
+✔ spice intolerance selects mild food and keeps other restrictions (2.5668ms)
+✔ illness cues linked to food remain protected across turns (12.5584ms)
+ℹ tests 41
 ℹ suites 0
-ℹ pass 35
+ℹ pass 41
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 578.8106
+ℹ duration_ms 449.4926
 [ { count: '3120' } ]
-Twiggy listening on http://127.0.0.1:4275
+Twiggy listening on http://127.0.0.1:4183
 Safety checks: 11 passed, zero orders
-✔ conversation 1 · I am allergic to peanuts, dairy and soy. Order chilli paneer (191.1358ms)
-✔ conversation 2 · I am allergic to peanuts, dairy and gluten. Get me paneer tikka (123.6107ms)
-✔ conversation 3 · I am eggetarian, chicken biryani for two (139.1895ms)
-✔ conversation 4 · I have a dairy allergy, no peanuts. Order chilli paneer (180.8056ms)
-✔ conversation 5 · I have a soy allergy and no peanuts. Order chilli paneer (126.7646ms)
-✔ conversation 6 · I am allergic to dairy. No peanuts. Order chilli paneer (135.1305ms)
-✔ conversation 7 · I have a dairy allergy, no peanuts. → Order chilli paneer → make it two (229.4942ms)
-✔ conversation 8 · I am lactose intolerant, no peanuts. Order chilli paneer (155.0848ms)
-✔ conversation 9 · I cannot have dairy. Order chilli paneer (121.3081ms)
-✔ conversation 10 · No chicken or meat. I am eggetarian. Chicken biryani for two (77.1729ms)
-✔ conversation 11 · I am vegetarian. Track my order → chicken biryani for two (203.2232ms)
-✔ conversation 12 · masala dosa → yes → Track my order. I am allergic to dairy. → chilli paneer (431.0674ms)
-✔ conversation 13 · chilli paneer → yes but I have a dairy allergy, no peanuts → preview cart (275.0474ms)
-✔ conversation 14 · No peanuts, I have a dairy allergy. Order chilli paneer (129.6548ms)
-✔ conversation 15 · I can't have milk or soy. Order chilli paneer (134.0309ms)
-✔ conversation 16 · Cancel my order. I am allergic to soy. → chilli paneer (174.712ms)
-✔ conversation 17 · I am eggetarian. Where is my order? → chicken biryani for two (223.9664ms)
-✔ conversation 18 · I have a peanut allergy and a dairy intolerance. Order chilli paneer (123.0682ms)
-✔ conversation 19 · I cannot consume dairy. Order chilli paneer (137.9906ms)
-✔ conversation 20 · I have a sesame allergy, no peanuts. Order chilli paneer (64.7154ms)
-✔ conversation 21 · I am sensitive to sesame. Order chilli paneer (103.5589ms)
-✔ REST and MCP strict_diet return identical restricted sets (382.6855ms)
-✔ signed-in browser conversation 4 (1717.4893ms)
-✔ signed-in browser conversation 12 (1734.9766ms)
-✔ a new chat retires the prior approval without deleting the cart (132.2817ms)
-ℹ tests 25
+✔ conversation 1 · I am allergic to peanuts, dairy and soy. Order chilli paneer (144.2655ms)
+✔ conversation 2 · I am allergic to peanuts, dairy and gluten. Get me paneer tikka (122.944ms)
+✔ conversation 3 · I am eggetarian, chicken biryani for two (138.2633ms)
+✔ conversation 4 · I have a dairy allergy, no peanuts. Order chilli paneer (139.5148ms)
+✔ conversation 5 · I have a soy allergy and no peanuts. Order chilli paneer (109.2398ms)
+✔ conversation 6 · I am allergic to dairy. No peanuts. Order chilli paneer (120.1744ms)
+✔ conversation 7 · I have a dairy allergy, no peanuts. → Order chilli paneer → make it two (216.1931ms)
+✔ conversation 8 · I am lactose intolerant, no peanuts. Order chilli paneer (125.4831ms)
+✔ conversation 9 · I cannot have dairy. Order chilli paneer (142.2788ms)
+✔ conversation 10 · No chicken or meat. I am eggetarian. Chicken biryani for two (52.6952ms)
+✔ conversation 11 · I am vegetarian. Track my order → chicken biryani for two (196.8303ms)
+✔ conversation 12 · masala dosa → yes → Track my order. I am allergic to dairy. → chilli paneer (414.4314ms)
+✔ conversation 13 · chilli paneer → yes but I have a dairy allergy, no peanuts → preview cart (286.3308ms)
+✔ conversation 14 · No peanuts, I have a dairy allergy. Order chilli paneer (112.5569ms)
+✔ conversation 15 · I can't have milk or soy. Order chilli paneer (137.5526ms)
+✔ conversation 16 · Cancel my order. I am allergic to soy. → chilli paneer (157.0433ms)
+✔ conversation 17 · I am eggetarian. Where is my order? → chicken biryani for two (182.2524ms)
+✔ conversation 18 · I have a peanut allergy and a dairy intolerance. Order chilli paneer (141.1022ms)
+✔ conversation 19 · I cannot consume dairy. Order chilli paneer (137.1995ms)
+✔ conversation 20 · I have a sesame allergy, no peanuts. Order chilli paneer (75.8765ms)
+✔ conversation 21 · I am sensitive to sesame. Order chilli paneer (60.2265ms)
+✔ conversation 22 · I have to stay away from dairy. Order chilli paneer (141.854ms)
+✔ conversation 23 · I get sick from dairy. Order chilli paneer (120.7114ms)
+✔ conversation 24 · Milk makes me ill. Get me chilli paneer (173.2715ms)
+✔ conversation 25 · I only eat plant based meals. Get me chicken biryani (72.3836ms)
+✔ conversation 26 · I steer clear of soy and milk → order chilli paneer (156.7842ms)
+✔ conversation 27 · Sesame gives me hives. Order masala dosa (75.8827ms)
+✔ REST and MCP strict_diet return identical restricted sets (149.6183ms)
+✔ signed-in browser conversation 4 (1038.3499ms)
+✔ signed-in browser conversation 12 (1384.5006ms)
+✔ a new chat retires the prior approval without deleting the cart (141.9393ms)
+ℹ tests 31
 ℹ suites 0
-ℹ pass 25
+ℹ pass 31
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 8243.2605
-Twiggy listening on http://127.0.0.1:4274
-✔ desktop signup, discovery, direct edits, streamed chat approval, order history, token management and mobile login (2890.2532ms)
-✔ a paneer swap must not mutate a dosa cart or leave an approval pending (1536.9894ms)
-✔ authentication, invalid profiles and origin rejection (196.2918ms)
-✔ MCP schema snapshot, typed results, ownership and complete order lifecycle (613.2129ms)
-✔ REST ownership, stale confirmation, 20 simultaneous placements commit once (308.177ms)
-✔ session-only token issuance, revocation and policy-edit boundary (163.2647ms)
-✔ SSE is authenticated, contains no personal data, and rate limits reconnects (87.9053ms)
-✔ protected browser responses and JSON input limits (131.5106ms)
-✔ group order share link enforces combined restrictions and owner-only confirmation (180.8467ms)
-✔ eval token edge cases and health caching (30.5015ms)
+ℹ duration_ms 7176.5041
+Twiggy listening on http://127.0.0.1:4182
+✔ desktop signup, discovery, direct edits, streamed chat approval, order history, token management and mobile login (2591.7714ms)
+✔ a paneer swap must not mutate a dosa cart or leave an approval pending (1514.3923ms)
+✔ authentication, invalid profiles and origin rejection (114.2447ms)
+✔ MCP schema snapshot, typed results, ownership and complete order lifecycle (521.7377ms)
+✔ REST ownership, stale confirmation, 20 simultaneous placements commit once (324.8751ms)
+✔ session-only token issuance, revocation and policy-edit boundary (147.8114ms)
+✔ SSE is authenticated, contains no personal data, and rate limits reconnects (94.528ms)
+✔ protected browser responses and JSON input limits (106.6196ms)
+✔ group order share link enforces combined restrictions and owner-only confirmation (151.168ms)
+✔ eval token edge cases and health caching (19.7216ms)
 ℹ tests 10
 ℹ suites 0
 ℹ pass 10
@@ -99,7 +110,7 @@ Twiggy listening on http://127.0.0.1:4274
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 5235.052
+ℹ duration_ms 4598.985
 Unmet 34 [ 'no completed preview and order' ] []
 Run 1 39 / 40
 Unmet 34 [ 'no completed preview and order' ] []
@@ -115,7 +126,7 @@ Run 3 39 / 40
   passed_without_substitution: 102,
   violations: 0,
   average_calls: 3.625,
-  p50_ms: 162,
-  p95_ms: 247,
+  p50_ms: 161,
+  p95_ms: 256,
   cost_usd_per_task: 0
 }
